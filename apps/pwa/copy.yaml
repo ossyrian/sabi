@@ -1,0 +1,294 @@
+# All text of the Sabi web app. This is the only place to edit it.
+#
+# - Each line is one text, as `key: text`. Change the text, not the key.
+# - A key starts with the place where its text appears. The headings below say which place it is.
+# - {name} is filled in by the app. Keep it, but move it where the sentence needs it.
+# - Put quotes around a text that contains ": " or that starts with a symbol.
+# - Keys that end in _label are read aloud by screen readers. They are not visible.
+
+# ------------------------------------------------------------------------------
+# Outside the app: the browser tab, the home screen, and search results
+# ------------------------------------------------------------------------------
+app_name: Sabi
+app_description: Strength training log
+
+# ------------------------------------------------------------------------------
+# Every page: the bar at the top, and what replaces a page that cannot be shown
+# ------------------------------------------------------------------------------
+frame_brand: sabi
+frame_brand_japanese: 寂び
+frame_link_home: Train
+frame_link_library: Library
+frame_link_data: Data
+frame_sync_problem_label: Sync problem
+frame_loading: Loading…
+frame_broken_title: Something broke
+frame_broken_retry: Try again
+
+# ------------------------------------------------------------------------------
+# Several pages: buttons and words that look the same everywhere
+# ------------------------------------------------------------------------------
+shared_back: Back
+shared_cancel: Cancel
+shared_close: Close
+shared_save: Save
+shared_delete: Delete
+shared_remove: Remove
+shared_add_exercise: Add exercise
+shared_superset: Superset
+shared_circuit: Circuit
+shared_move_up_label: Move {name} up
+shared_move_down_label: Move {name} down
+shared_remove_label: Remove {name}
+shared_delete_label: Delete {name}
+shared_exercise_with_variant: "{exercise} · {variant}"
+shared_unknown_exercise: Unknown exercise
+shared_history_kept: Sessions that you already did stay in the history.
+
+# ------------------------------------------------------------------------------
+# Train: the first page, with the programs and the history
+# ------------------------------------------------------------------------------
+home_resume: Resume {name}
+home_programs_title: Programs
+home_programs_empty: A program is a group of sessions. Create one to start training.
+home_new_program: New program
+home_edit_program: Edit
+home_edit_program_label: Edit {name}
+home_program_empty: No sessions yet. Edit the program to add one.
+home_start: Start
+home_start_label: Start {name}
+home_never_done: not done yet
+home_history_title: History
+home_history_empty: Sessions that you end appear here.
+home_history_sets_one: 1 set
+home_history_sets_other: "{count} sets"
+home_history_more: Show more
+
+# ------------------------------------------------------------------------------
+# Workout: the session in progress
+# ------------------------------------------------------------------------------
+workout_time_label: Session time
+workout_current_label: Current exercise
+workout_empty: This session has no exercises. Add one to begin.
+workout_substitute: Substitute
+workout_substitute_label: Substitute {name}
+workout_load: Load
+workout_reps: Reps
+workout_load_label: Load for {name}, set {number}
+workout_reps_label: Reps for {name}, set {number}
+workout_done_label: Set {number} done
+workout_add_set: Add set
+workout_schedule_title: Schedule
+workout_add_title: Add exercises
+
+# The dialog after ✕ in the schedule
+workout_remove_title: Remove {name}?
+workout_remove_message: It is removed from this session only, with the sets you did.
+
+# The dialog after Discard
+workout_discard: Discard
+workout_discard_title: Discard this session?
+workout_discard_message: Every set in it is deleted, and it does not appear in the history.
+
+# The dialog after End
+workout_end: End
+workout_end_title: End this session?
+workout_end_message: "{done} of {total} sets are done. Only those are saved."
+workout_end_nothing_done: No set is done yet, so this session is not saved.
+workout_end_confirm: End session
+
+# The rest timer at the bottom
+workout_rest_label: Rest timer
+workout_rest: Rest
+workout_rest_over: Rest is over
+workout_rest_start: Start {time}
+workout_rest_extend: "+0:30"
+workout_rest_extend_label: Add 30 seconds
+workout_rest_skip: Skip
+workout_rest_done: Done
+
+# ------------------------------------------------------------------------------
+# History: one session that is done
+# ------------------------------------------------------------------------------
+history_missing: This session does not exist.
+history_date_and_time: "{date}, {time}"
+history_set: "{load} × {reps}"
+history_set_without_load: "{reps} reps"
+
+# ------------------------------------------------------------------------------
+# Program: the page to edit a program
+# ------------------------------------------------------------------------------
+program_missing: This program does not exist.
+program_editor_label: Editor
+program_visual: Visual
+program_yaml: YAML
+program_delete: Delete program
+program_delete_title: Delete {name}?
+program_default_name: New program
+program_default_session_name: Session {number}
+
+# The visual editor
+program_name: Program name
+program_notes: Notes
+program_session_name: Session name
+program_add_session: Add session
+program_add_to_session_title: Add to {name}
+program_remove_session_title: Remove {name}?
+program_exercise_number: Exercise {number}
+program_superset_number: Superset {number}
+program_circuit_number: Circuit {number}
+program_replace_label: Replace {name}
+program_reps_from: Reps from
+program_reps_from_label: Lowest reps for {name}
+program_reps_to: to
+program_reps_to_label: Highest reps for {name}
+program_first_load: First load
+program_first_load_label: First load for {name}
+program_progression: Progression
+program_no_progression: Same as last time
+program_sets: Sets
+program_sets_label: Sets of {name}
+program_rest: Rest, seconds
+program_rest_label: Rest after {name}, in seconds
+program_add_to_superset: Add to superset
+program_add_to_superset_title: Do back to back with
+
+# The YAML editor
+program_yaml_label: Program as YAML
+program_yaml_revert: Revert
+program_yaml_adds: "Saving also adds to the library: {names}"
+program_yaml_help: >-
+  Write reps as 5 or 5-8, and rest in seconds. List two or more items under “exercises” to make a
+  superset or a circuit.
+program_yaml_problem: "Line {line}: {problem}"
+program_yaml_syntax: this is not valid YAML. {detail}
+program_yaml_missing: “{field}” is missing.
+program_yaml_invalid: “{field}” has a value that does not fit.
+program_yaml_unknown_field: “{field}” is not a field here.
+program_yaml_reps_format: write reps as 5 or 5-8.
+program_yaml_reps_order: write the lowest reps first.
+program_yaml_too_few_exercises: list at least two under “exercises”, or use “exercise” for one.
+program_yaml_unknown_progression: the library has no progression “{name}”. Add it there first.
+
+# ------------------------------------------------------------------------------
+# Exercise picker: the dialog to choose exercises, on Workout and Program
+# ------------------------------------------------------------------------------
+picker_search_label: Search exercises
+picker_search: Search, or name a new exercise
+picker_create: Create “{name}”
+picker_empty: No exercises yet. Type a name to create one.
+picker_add: Add
+picker_add_superset: Add as superset
+picker_add_circuit: Add as circuit of {count}
+
+# ------------------------------------------------------------------------------
+# Library: exercises, progressions and muscle groups
+# ------------------------------------------------------------------------------
+library_exercises_title: Exercises
+library_new_exercise: New exercise
+library_exercise_exists: "{name} is already in the library."
+
+# An exercise, when it is open
+library_name: Name
+library_notes: Notes
+library_variants_title: Variants
+library_variant_label: Variant name
+library_new_variant_label: New variant
+library_new_variant: Dumbbell, close grip, …
+library_add_variant: Add variant
+library_variant_in_use: >-
+  A program or a logged session uses this variant, so it stays. You can rename it.
+library_muscle_groups_title: Muscle groups
+library_muscle_group_none: "–"
+library_muscle_group_primary: Primary
+library_muscle_group_secondary: Secondary
+library_remove_exercise: Remove from library
+library_remove_exercise_title: Remove {name}?
+library_remove_exercise_message: It leaves the library. Programs and history that use it keep it.
+
+# Progressions
+library_progressions_title: Progressions
+library_progressions_help: >-
+  A progression works out the next load from the last time. It can use load (the heaviest), reps
+  (the fewest at that load), reps_min, reps_max, round(value, step), min and max.
+library_add_progression: Add progression
+library_progression_default_name: Double progression
+library_progression_expression: Next load
+library_progression_example: "{load} × {reps} of {min}–{max} → {next}"
+library_progression_no_load: no usable load
+library_progression_delete_title: Delete {name}?
+library_progression_delete_message: >-
+  Exercises that use it then start at the load of the last time.
+library_progression_syntax: "This cannot be read: {detail}"
+library_progression_unknown_name: “{name}” is not known. Use load, reps, reps_min or reps_max.
+library_progression_unknown_function: “{name}” is not known. Use round, min or max.
+library_progression_unknown_operator: “{name}” does not work here.
+library_progression_needs_two_values: “{name}” takes two values.
+library_progression_unsupported: Write one calculation with numbers, names and operators.
+
+# Muscle groups that the user adds
+library_custom_groups_title: Your muscle groups
+library_new_group_label: New muscle group
+library_new_group: Neck, hip flexors, …
+library_add_group: Add muscle group
+
+# ------------------------------------------------------------------------------
+# Muscle groups that come with the app, on Library
+# ------------------------------------------------------------------------------
+muscle_group_chest: Chest
+muscle_group_shoulders: Shoulders
+muscle_group_rear_delts: Rear delts
+muscle_group_triceps: Triceps
+muscle_group_biceps: Biceps
+muscle_group_forearms: Forearms
+muscle_group_upper_back: Upper back
+muscle_group_lats: Lats
+muscle_group_traps: Traps
+muscle_group_lower_back: Lower back
+muscle_group_core: Core
+muscle_group_glutes: Glutes
+muscle_group_quads: Quads
+muscle_group_hamstrings: Hamstrings
+muscle_group_adductors: Adductors
+muscle_group_calves: Calves
+
+# ------------------------------------------------------------------------------
+# Data: sync, export and import
+# ------------------------------------------------------------------------------
+data_sync_title: Sync
+data_sync_off: >-
+  Your data is on this device only. Connect a Sabi server to sync it with your other devices.
+data_server_address: Server address
+data_access_token: Access token
+data_connect: Connect
+data_connecting: Connecting…
+data_disconnect: Disconnect
+data_disconnect_help: Your data stays on this device when you disconnect.
+data_synced: Synced
+data_syncing: Syncing…
+data_unreachable: Not reachable now. Changes are kept here and sent later.
+data_sync_problem: "Sync problem: {detail}"
+data_not_connected: "Not connected: {detail}"
+data_wrong_token: the server did not accept the access token
+data_server_error: "the server answered {status}: {detail}"
+data_version_mismatch: the server and this app have different versions. Update both.
+data_new_database: the server has a new database. Disconnect, and connect again to copy your data to it.
+
+# Shown only after the server refused something
+data_rejected_title: Changes that the server refused
+data_rejected_help: >-
+  These changes are not saved, and your devices show the data without them. Enter them again if you
+  still need them, then dismiss them here.
+data_rejected_details: Show the changes
+data_rejected_dismiss: Dismiss
+
+# Export and import
+data_archive_title: Export and import
+data_export_help: An export holds everything. JSONL is one file, and CSV is a zip with one file per table.
+data_export_jsonl: Export JSONL
+data_export_csv: Export CSV
+data_import: Import a file
+data_import_help: An import adds rows, and replaces the ones that this device already has.
+data_imported: Imported {count} rows from {file}.
+data_import_unreadable: "This file is not a Sabi export, or it is damaged: {detail}"
+data_import_failed: "Nothing was imported: {detail}"

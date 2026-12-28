@@ -1,0 +1,14 @@
+id: typescript-copy-from-yaml
+valid:
+  - const label = copy.shared_unknown_exercise;
+  - throw new Error("a session is already in progress");
+  - 'goTo({ page: "home" });'
+  - if (node.type === "Identifier") compile(node);
+invalid:
+  - |
+    switch (code) {
+      case "syntax":
+        return "Unknown exercise";
+    }
+  - const label = "Unknown exercise";
+  - const label = `Resume ${name}`;

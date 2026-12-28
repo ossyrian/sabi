@@ -11,6 +11,7 @@ rule:
     field: source
     regex: .
 ignores:
+  - "packages/*/src/index.ts"
   - "**/*.d.ts"
   - "**/generated/**"
   - "**/__generated__/**"

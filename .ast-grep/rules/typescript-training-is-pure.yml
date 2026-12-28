@@ -1,0 +1,15 @@
+id: typescript-training-is-pure
+language: typescript
+severity: error
+message: >-
+  training/ holds the rules of training as pure functions. Pass in what a rule
+  needs, and let db/ or state/ call it.
+rule:
+  kind: string
+  regex: ^.\.\./(db|sync|state|components|wording|pages|copy)|^.(svelte|@powersync/)
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "apps/pwa/src/training/**"

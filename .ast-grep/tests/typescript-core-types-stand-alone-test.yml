@@ -1,0 +1,5 @@
+id: typescript-core-types-stand-alone
+valid:
+  - 'import { id } from "./fields.ts";'
+invalid:
+  - 'import { decodeRow } from "../db/rows.ts";'

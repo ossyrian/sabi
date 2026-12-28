@@ -1,0 +1,15 @@
+id: typescript-core-types-stand-alone
+language: typescript
+severity: error
+message: >-
+  types/ says what the data is. It must not know how the data is stored,
+  encoded or sent. Move the code that needs this import to db/, io/ or api/.
+rule:
+  kind: string
+  regex: ^.\.\./(db|io|api|validation)/
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "packages/core/src/types/**"

@@ -1,0 +1,5 @@
+id: typescript-core-io-knows-no-engine
+valid:
+  - 'import { decodeRow } from "../db/rows.ts";'
+invalid:
+  - 'import type { Engine } from "../db/engine.ts";'

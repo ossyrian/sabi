@@ -1,0 +1,15 @@
+id: typescript-core-io-knows-no-engine
+language: typescript
+severity: error
+message: >-
+  io/ turns values into bytes or text, and back. It must not read or write a
+  database. Take the value as a parameter.
+rule:
+  kind: string
+  regex: ^.(\.\./)+(api/|db/engine)
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "packages/core/src/io/**"

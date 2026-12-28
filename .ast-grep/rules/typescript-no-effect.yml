@@ -1,0 +1,23 @@
+id: typescript-no-effect
+language: typescript
+severity: error
+message: >-
+  Do not use $effect. Compute state with $derived, react to the user in an event
+  handler, and wrap an outside source, such as a timer or a query, with
+  createSubscriber from svelte/reactivity. If nothing else can work, put
+  "// effect-exception: <why nothing else works>" on the line above the effect.
+rule:
+  any:
+    - pattern: $effect($$$)
+    - pattern: $effect.pre($$$)
+    - pattern: $effect.root($$$)
+  not:
+    inside:
+      stopBy: end
+      any:
+        - kind: expression_statement
+        - kind: lexical_declaration
+        - kind: return_statement
+      follows:
+        kind: comment
+        regex: ^//\s*effect-exception:\s*\S

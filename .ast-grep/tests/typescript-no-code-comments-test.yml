@@ -5,7 +5,9 @@ valid:
     export const PROTOCOL_VERSION = 1;
   - /// <reference types="vite/client" />
   - "// SPDX-License-Identifier: AGPL-3.0-only"
+  - "// effect-exception: the chart library needs a mounted canvas"
 invalid:
+  - "// effect-exception:"
   - |
     // bump this on breaking changes
     export const PROTOCOL_VERSION = 1;

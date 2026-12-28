@@ -1,0 +1,25 @@
+{
+  "lsp": {
+    "servers": {
+      "typescript": {
+        "command": "pnpm",
+        "args": ["-C", "packages/core", "exec", "tsc", "--lsp", "--stdio"],
+        "languages": [
+          {
+            "extensions": [".ts", ".mts", ".cts"],
+            "languageId": "typescript"
+          },
+          {
+            "extensions": [".svelte"],
+            "languageId": "svelte"
+          }
+        ],
+        "rootMarkers": ["tsconfig.json", "package.json"],
+        "workspaceRootMarkers": ["pnpm-workspace.yaml"],
+        "initializationOptions": {
+          "runExternalCode": true
+        }
+      }
+    }
+  }
+}

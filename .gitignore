@@ -4,3 +4,6 @@ coverage/
 .env
 .env.*
 !.env.example
+test-results/
+playwright-report/
+apps/pwa/src/copy.generated.ts

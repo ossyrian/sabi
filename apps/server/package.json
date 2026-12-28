@@ -5,15 +5,23 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@sabi/core": "workspace:*"
+    "@hono/node-server": "^2.2.0",
+    "@sabi/core": "workspace:*",
+    "hono": "^5.0.6",
+    "jose": "^6.3.1",
+    "typebox": "^1.4.12"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@tsconfig/node26": "^26.0.2",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
-    "typescript": "~7.0.2"
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
   }
 }

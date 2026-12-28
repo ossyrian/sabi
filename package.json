@@ -8,7 +8,10 @@
     "format": "oxfmt",
     "check": "oxfmt --check && pnpm lint && pnpm rules && pnpm typecheck",
     "typecheck": "pnpm -r typecheck",
-    "rules": "ast-grep scan"
+    "rules": "ast-grep scan",
+    "test": "pnpm -r test",
+    "e2e": "pnpm --filter @sabi/pwa e2e",
+    "dev": "pnpm --filter @sabi/pwa dev"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.51.4",

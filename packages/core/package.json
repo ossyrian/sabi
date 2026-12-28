@@ -3,13 +3,33 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./postgres": "./src/db/engines/postgres/open.ts",
+    "./powersync": "./src/db/engines/powersync/open.ts"
   },
   "scripts": {
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@powersync/common": "^2.5.1",
+    "@powersync/web": "^2.7.2",
+    "fflate": "^0.8.4",
+    "papaparse": "^5.7.2",
+    "pg": "^8.23.1",
+    "typebox": "^1.4.12",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "typescript": "~7.0.2"
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
+    "@powersync/node": "^1.4.1",
+    "@types/node": "^26.6.12",
+    "@types/papaparse": "^5.5.3",
+    "@types/pg": "^8.23.1",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
   }
 }

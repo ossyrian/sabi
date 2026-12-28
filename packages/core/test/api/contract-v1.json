@@ -1,0 +1,212 @@
+{
+  "API_ROUTES": {
+    "credentials": "/api/credentials",
+    "data": "/api/data",
+    "export": "/api/export",
+    "import": "/api/import",
+    "powersync": "/powersync"
+  },
+  "credentialsSchema": {
+    "type": "object",
+    "required": ["token", "instance_id", "api_version"],
+    "properties": {
+      "token": {
+        "type": "string"
+      },
+      "instance_id": {
+        "type": "string"
+      },
+      "api_version": {
+        "type": "number"
+      }
+    }
+  },
+  "exportQuerySchema": {
+    "type": "object",
+    "required": ["format"],
+    "properties": {
+      "format": {
+        "enum": ["csv", "jsonl"]
+      }
+    }
+  },
+  "importQuerySchema": {
+    "type": "object",
+    "required": ["existing"],
+    "properties": {
+      "existing": {
+        "anyOf": [
+          {
+            "type": "string",
+            "const": "replace"
+          },
+          {
+            "type": "string",
+            "const": "keep"
+          }
+        ],
+        "default": "replace"
+      }
+    }
+  },
+  "importResponseSchema": {
+    "type": "object",
+    "required": ["rows"],
+    "properties": {
+      "rows": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "messageResponseSchema": {
+    "type": "object",
+    "required": ["message"],
+    "properties": {
+      "message": {
+        "type": "string"
+      }
+    }
+  },
+  "transactionBatchResponseSchema": {
+    "type": "object",
+    "required": ["results"],
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "const": "success"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "const": "not_attempted"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "const": "retryable_error"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "retry_after_ms": {
+                  "type": "integer"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["status", "requires_client_handling", "failed_operation"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "const": "fatal_error"
+                },
+                "requires_client_handling": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "failed_operation": {
+                  "type": "object",
+                  "required": ["error_code"],
+                  "properties": {
+                    "error_code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "operation_index": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "transactionBatchSchema": {
+    "type": "object",
+    "required": ["transactions"],
+    "properties": {
+      "transactions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["crud"],
+          "properties": {
+            "crud": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "op", "table"],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "op": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "PUT"
+                      },
+                      {
+                        "type": "string",
+                        "const": "PATCH"
+                      },
+                      {
+                        "type": "string",
+                        "const": "DELETE"
+                      }
+                    ]
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "transaction_id": {
+                    "type": "integer"
+                  },
+                  "op_data": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {}
+                    }
+                  }
+                }
+              }
+            },
+            "transaction_id": {
+              "type": "integer"
+            }
+          }
+        },
+        "minItems": 1,
+        "maxItems": 50
+      }
+    }
+  }
+}

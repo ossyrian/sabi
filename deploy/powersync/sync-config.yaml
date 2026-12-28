@@ -1,0 +1,14 @@
+config:
+  edition: 3
+
+streams:
+  everything:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM muscle_groups
+      - SELECT * FROM exercises
+      - SELECT * FROM progressions
+      - SELECT * FROM programs
+      - SELECT * FROM sessions
+      - SELECT * FROM sets
+      - SELECT * FROM rejected_writes

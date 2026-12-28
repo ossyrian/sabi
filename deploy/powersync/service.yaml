@@ -1,0 +1,27 @@
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_DATABASE_URL
+      sslmode: disable
+
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_URL
+  sslmode: disable
+
+port: 8080
+
+sync_config:
+  path: sync-config.yaml
+
+client_auth:
+  audience: ["sabi"]
+  jwks:
+    keys:
+      - kty: oct
+        alg: HS256
+        kid: sabi
+        k: !env PS_SYNC_SECRET
+
+telemetry:
+  disable_telemetry_sharing: true

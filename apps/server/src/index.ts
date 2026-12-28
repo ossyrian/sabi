@@ -1,18 +1,20 @@
-import { createServer } from "node:http";
+import { serve } from "@hono/node-server";
+import { openPostgres } from "@sabi/core/postgres";
 
-import { PROTOCOL_VERSION } from "@sabi/core";
+import { createApp } from "./app.ts";
+import { loadConfig } from "./config.ts";
 
-const port = Number(process.env["PORT"] ?? 8787);
+const { port, databaseUrl, ...appConfig } = loadConfig(process.env);
+const { engine, instanceId } = await openPostgres(databaseUrl);
+const app = createApp({ ...appConfig, engine, instanceId });
 
-const server = createServer((request, response) => {
-  if (request.url === "/health") {
-    response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ protocolVersion: PROTOCOL_VERSION }));
-    return;
-  }
-  response.writeHead(404).end();
-});
-
-server.listen(port, () => {
+const server = serve({ fetch: app.fetch, port }, () => {
   console.log(`sabi server listening on http://localhost:${port}`);
 });
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    server.close();
+    process.exit();
+  });
+}

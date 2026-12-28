@@ -1,0 +1,73 @@
+name: sabi
+
+services:
+  sabi:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${SABI_PORT:-8787}:8787"
+    environment:
+      DATABASE_URL: postgresql://sabi:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/sabi
+      POWERSYNC_URL: http://powersync:8080
+      SABI_ACCESS_TOKEN: ${SABI_ACCESS_TOKEN:?copy .env.example to .env}
+      SABI_SYNC_SECRET: ${SABI_SYNC_SECRET:?copy .env.example to .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:8787/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  powersync:
+    image: journeyapps/powersync-service:1.32.4
+    restart: unless-stopped
+    command: ["start", "-r", "unified"]
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      PS_DATABASE_URL: postgresql://sabi:${POSTGRES_PASSWORD}@postgres:5432/sabi
+      PS_STORAGE_URL: postgresql://sabi:${POSTGRES_PASSWORD}@postgres:5432/powersync_storage
+      PS_SYNC_SECRET: ${SABI_SYNC_SECRET}
+    volumes:
+      - ./deploy/powersync:/config:ro
+    depends_on:
+      sabi:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:8080/probes/liveness').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  postgres:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_USER: sabi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: sabi
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U sabi -d sabi"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres:

@@ -1,0 +1,1 @@
+Read `docs/intent` and the Git commit history before starting work. These contain the historical decision log and the actual implementation history, respectively, behind all changes made to this project. They will inform you of how any decisions came to be, and if any have been superseded.

@@ -1,4 +1,4 @@
-id: design-schema-names-in-pascal-case
+id: typebox-names-in-pascal-case
 valid:
   - "export const SessionSchema = Type.Object({});"
   - "const Id = Type.String();"

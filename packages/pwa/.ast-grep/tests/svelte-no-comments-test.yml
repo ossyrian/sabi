@@ -1,4 +1,4 @@
-id: html-no-comments
+id: svelte-no-comments
 valid:
   - <p>{name}</p>
 invalid:

@@ -1,4 +1,4 @@
-id: design-routes-use-define-handler
+id: hono-routes-use-define-handler
 valid:
   - 'new Hono().get("/", defineHandler(() => ({ status: "ok" })));'
   - 'new Hono().post("/", defineHandler({ json: schema })(answer));'

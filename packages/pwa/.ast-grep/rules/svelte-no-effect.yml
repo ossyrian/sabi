@@ -1,4 +1,4 @@
-id: design-no-effect
+id: svelte-no-effect
 language: typescript
 severity: error
 message: >-

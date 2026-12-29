@@ -1,4 +1,4 @@
-id: design-no-effect
+id: svelte-no-effect
 valid:
   - const total = $derived(price * quantity);
   - |

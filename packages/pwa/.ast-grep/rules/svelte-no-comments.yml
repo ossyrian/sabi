@@ -1,4 +1,4 @@
-id: html-no-comments
+id: svelte-no-comments
 language: html
 severity: error
 message: >-

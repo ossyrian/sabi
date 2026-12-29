@@ -1,4 +1,4 @@
-id: design-routers-start-at-root
+id: hono-routers-start-at-root
 valid:
   - |
     new Hono().get("/", answer);

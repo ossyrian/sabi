@@ -1,5 +1,0 @@
-id: typescript-core-db-knows-no-format
-valid:
-  - 'import { readAs } from "../types/validation.ts";'
-invalid:
-  - 'import { snapshotCsv } from "../../io/snapshot-csv.ts";'

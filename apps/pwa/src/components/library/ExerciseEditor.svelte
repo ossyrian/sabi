@@ -1,17 +1,17 @@
 <script lang="ts">
   import * as copy from "../../copy.generated.ts";
-  import type { Exercise, MuscleGroupLink } from "@sabi/core";
+  import type { Exercise, MuscleGroupLink } from "@sabi/core/types/exercise";
 
-  import { isVariantUsed } from "../../db/library.ts";
-  import * as rows from "../../db/rows.ts";
+  import { changeExercise, isVariantUsed } from "../../db/library.ts";
   import { listMuscleGroups } from "../../wording/labels.ts";
+  import AddForm from "../controls/AddForm.svelte";
   import ConfirmButton from "../controls/ConfirmButton.svelte";
+  import NameField from "../controls/NameField.svelte";
 
   const LINK_TYPES = ["primary", "secondary"] as const;
 
   const { exercise }: { exercise: Exercise } = $props();
 
-  let newVariant = $state("");
   let problem = $state<string | null>(null);
 
   const muscleGroups = $derived(listMuscleGroups());
@@ -20,51 +20,34 @@
   );
 
   function linkType(muscleGroupId: string): MuscleGroupLink["type"] | null {
-    const link = exercise.muscle_groups.find((item) => item.muscle_group_id === muscleGroupId);
-    return link?.type ?? null;
+    const [type = null] = exercise.muscle_groups
+      .filter((link) => link.muscle_group_id === muscleGroupId)
+      .map((link) => link.type);
+    return type;
   }
 
   async function change(apply: (stored: Exercise) => Partial<Exercise>): Promise<void> {
-    await rows.change({
-      table: "exercises",
-      id: exercise.id,
-      change: (stored) => ({ ...stored, ...apply(stored) }),
-    });
-  }
-
-  async function rename(input: HTMLInputElement): Promise<void> {
-    const name = input.value.trim();
-    if (name === "") {
-      input.value = exercise.name;
-      return;
-    }
-    await change(() => ({ name }));
+    await changeExercise(exercise.id, apply);
   }
 
   async function linkMuscleGroup(muscleGroupId: string, choice: string): Promise<void> {
     const type = LINK_TYPES.find((candidate) => candidate === choice);
     const link = type ? [{ type, muscle_group_id: muscleGroupId }] : [];
-    await change(({ muscle_groups }) => ({
+    await change((stored) => ({
       muscle_groups: [
-        ...muscle_groups.filter((item) => item.muscle_group_id !== muscleGroupId),
+        ...stored.muscle_groups.filter((item) => item.muscle_group_id !== muscleGroupId),
         ...link,
       ],
     }));
   }
 
-  async function addVariant(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    const name = newVariant.trim();
-    if (name === "") return;
-    newVariant = "";
+  async function addVariant(name: string): Promise<void> {
     await change(({ variants }) => ({
       variants: [...variants, { id: crypto.randomUUID(), name }],
     }));
   }
 
-  async function renameVariant(id: string, input: HTMLInputElement): Promise<void> {
-    const name = input.value.trim();
-    if (name === "") return;
+  async function renameVariant(id: string, name: string): Promise<void> {
     await change(({ variants }) => ({
       variants: variants.map((item) => (item.id === id ? { id, name } : item)),
     }));
@@ -88,11 +71,7 @@
   <div class="stack body">
     <label>
       {copy.library_name}
-      <input
-        type="text"
-        value={exercise.name}
-        onchange={(event) => rename(event.currentTarget)}
-      />
+      <NameField value={exercise.name} onrename={(name) => change(() => ({ name }))} />
     </label>
     <label>
       {copy.library_notes}
@@ -109,15 +88,12 @@
     <h3>{copy.library_variants_title}</h3>
     {#each exercise.variants as variant (variant.id)}
       <div class="row">
-        <input
-          type="text"
-          class="grow"
-          aria-label={copy.library_variant_label}
+        <NameField
+          label={copy.library_variant_label}
           value={variant.name}
-          onchange={(event) => renameVariant(variant.id, event.currentTarget)}
+          onrename={(name) => renameVariant(variant.id, name)}
         />
         <button
-          type="button"
           class="icon quiet"
           aria-label={copy.shared_remove_label({ name: variant.name })}
           onclick={() => removeVariant(variant.id)}
@@ -127,16 +103,12 @@
       </div>
     {/each}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
-    <form class="row" onsubmit={addVariant}>
-      <input
-        type="text"
-        class="grow"
-        aria-label={copy.library_new_variant_label}
-        placeholder={copy.library_new_variant}
-        bind:value={newVariant}
-      />
-      <button>{copy.library_add_variant}</button>
-    </form>
+    <AddForm
+      label={copy.library_new_variant_label}
+      placeholder={copy.library_new_variant}
+      action={copy.library_add_variant}
+      onadd={addVariant}
+    />
 
     <h3>{copy.library_muscle_groups_title}</h3>
     <div class="groups">

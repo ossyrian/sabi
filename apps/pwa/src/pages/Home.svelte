@@ -1,6 +1,6 @@
 <script lang="ts">
   import * as copy from "../copy.generated.ts";
-  import type { PlannedSession, Program } from "@sabi/core";
+  import type { PlannedSession, Program } from "@sabi/core/types/program";
 
   import { createProgram, programs } from "../db/programs.ts";
   import { activeSession, history, startWorkout } from "../db/workouts.ts";
@@ -42,13 +42,13 @@
   {/if}
 
   <section class="stack">
-    <div class="row spread">
-      <h1>{copy.home_programs_title}</h1>
-      <button type="button" onclick={addProgram}>{copy.home_new_program}</button>
+    <div class="row">
+      <h1 class="grow">{copy.home_programs_title}</h1>
+      <button onclick={addProgram}>{copy.home_new_program}</button>
     </div>
     {#each programs.items ?? [] as program (program.id)}
       <article class="card">
-        <div class="row spread">
+        <div class="row">
           <h2 class="grow">{program.name}</h2>
           <a href={routeHref({ page: "program", id: program.id })} aria-label={copy.home_edit_program_label({ name: program.name })}>
             {copy.home_edit_program}
@@ -57,13 +57,12 @@
         {#if program.notes}<p class="muted">{program.notes}</p>{/if}
         <ul class="stack">
           {#each program.sessions as planned (planned.id)}
-            <li class="row spread">
+            <li class="row">
               <span class="grow">
                 {planned.name}
                 <span class="muted">{lastDone(planned)}</span>
               </span>
               <button
-                type="button"
                 class={{ primary: !active }}
                 aria-label={copy.home_start_label({ name: planned.name })}
                 disabled={active !== null || planned.blocks.length === 0}
@@ -87,7 +86,7 @@
     <ul class="stack">
       {#each logged.slice(0, shownCount) as { session, setCount } (session.id)}
         <li>
-          <a class="entry" href={routeHref({ page: "history", id: session.id })}>
+          <a class="row entry" href={routeHref({ page: "history", id: session.id })}>
             <span class="grow">{session.name}</span>
             <span class="muted numeric">{setCount === 1 ? copy.home_history_sets_one : copy.home_history_sets_other({ count: setCount })}</span>
             <span class="muted">{formatDate(session.started_at)}</span>
@@ -98,17 +97,13 @@
       {/each}
     </ul>
     {#if logged.length > shownCount}
-      <button type="button" onclick={() => (shownCount += PAGE_SIZE)}>{copy.home_history_more}</button>
+      <button onclick={() => (shownCount += PAGE_SIZE)}>{copy.home_history_more}</button>
     {/if}
   </section>
 </main>
 
 <style>
   .entry {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.75rem;
     border-bottom: 1px solid var(--line);
     padding-block: 0.625rem;
     color: inherit;

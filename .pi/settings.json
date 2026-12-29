@@ -19,6 +19,26 @@
         "initializationOptions": {
           "runExternalCode": true
         }
+      },
+      "ast-grep": {
+        "command": "pnpm",
+        "args": ["exec", "ast-grep", "lsp"],
+        "languages": [
+          {
+            "extensions": [".ts", ".mts", ".cts"],
+            "languageId": "typescript"
+          },
+          {
+            "extensions": [".svelte"],
+            "languageId": "html"
+          },
+          {
+            "extensions": [".css"],
+            "languageId": "css"
+          }
+        ],
+        "rootMarkers": ["sgconfig.yml"],
+        "requireRootMarker": true
       }
     }
   }

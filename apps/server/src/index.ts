@@ -5,8 +5,8 @@ import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 
 const { port, databaseUrl, ...appConfig } = loadConfig(process.env);
-const { engine, instanceId } = await openPostgres(databaseUrl);
-const app = createApp({ ...appConfig, engine, instanceId });
+const engine = await openPostgres(databaseUrl);
+const app = createApp({ ...appConfig, engine });
 
 const server = serve({ fetch: app.fetch, port }, () => {
   console.log(`sabi server listening on http://localhost:${port}`);

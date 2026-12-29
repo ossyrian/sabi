@@ -1,6 +1,7 @@
-import { API_ROUTES, loadSnapshot, readAs } from "@sabi/core";
+import { API_ROUTES } from "@sabi/core/api/routes";
 import { createSubscriber } from "svelte/reactivity";
 import Type, { type Static } from "typebox";
+import { Value } from "typebox/value";
 
 import { engine, powerSync } from "../db/connection.ts";
 import {
@@ -25,7 +26,7 @@ type ConnectedServer = Server & { readonly access_token: string };
 
 function readServer(): Server | null {
   const stored = localStorage.getItem(STORAGE_KEY);
-  return stored === null ? null : readAs(serverSchema, JSON.parse(stored));
+  return stored === null ? null : Value.Parse(serverSchema, JSON.parse(stored));
 }
 
 let knownServer = $state.raw(readServer());
@@ -41,20 +42,26 @@ function isConnected(server: Server | null): server is ConnectedServer {
 
 let lastProblem = $state.raw<ServerProblem | null>(null);
 
+function problemOf(error: unknown): ServerProblem | null {
+  return error instanceof ServerError ? error.problem : null;
+}
+
 async function trackProblem<Result>(call: Promise<Result>): Promise<Result> {
   try {
     const result = await call;
     lastProblem = null;
     return result;
   } catch (error) {
-    lastProblem = error instanceof ServerError ? error.problem : null;
+    lastProblem = problemOf(error);
     throw error;
   }
 }
 
 async function fetchSyncToken(server: ConnectedServer): Promise<string> {
-  const { token, instance_id } = await fetchCredentials(server);
-  if (instance_id !== server.instance_id) throw new ServerError({ code: "new_database" });
+  const { token, instance_id: instanceId } = await fetchCredentials(server);
+  if (instanceId !== server.instance_id) {
+    throw new ServerError({ code: "new_database" });
+  }
   return token;
 }
 
@@ -82,23 +89,31 @@ export const sync = {
 };
 
 export async function resumeSync(): Promise<void> {
-  if (isConnected(knownServer)) await openConnection(knownServer);
+  if (isConnected(knownServer)) {
+    await openConnection(knownServer);
+  }
+}
+
+function isOtherDatabase(server: Server | null, instanceId: string): boolean {
+  return server !== null && server.instance_id !== instanceId;
 }
 
 export async function connectToServer(address: ServerAddress): Promise<void> {
   const url = address.url.replace(/\/+$/, "");
   const target = { url, access_token: address.access_token };
-  const { instance_id } = await fetchCredentials(target);
-  if (knownServer && knownServer.instance_id !== instance_id) {
-    await mergeSnapshot(target, await loadSnapshot(engine));
+  const { instance_id: instanceId } = await fetchCredentials(target);
+  if (isOtherDatabase(knownServer, instanceId)) {
+    await mergeSnapshot(target, await engine.load());
     await powerSync.disconnect({ rows: "delete" });
   }
-  const server = { ...target, instance_id };
+  const server = { ...target, instance_id: instanceId };
   rememberServer(server);
   await openConnection(server);
 }
 
 export async function disconnectFromServer(): Promise<void> {
-  if (knownServer) rememberServer({ ...knownServer, access_token: null });
+  if (knownServer) {
+    rememberServer({ ...knownServer, access_token: null });
+  }
   await powerSync.disconnect({ rows: "keep" });
 }

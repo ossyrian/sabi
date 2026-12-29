@@ -99,10 +99,7 @@ button:disabled {
   outline-offset: 2px;
 }
 
-input[type="text"],
-input[type="search"],
-input[type="url"],
-input[type="password"],
+input,
 textarea {
   width: 100%;
 }
@@ -176,10 +173,7 @@ dialog::backdrop {
   gap: 0.5rem;
 }
 
-.spread {
-  justify-content: space-between;
-}
-
+.row > input,
 .grow {
   flex: 1 1 0;
   min-width: 0;

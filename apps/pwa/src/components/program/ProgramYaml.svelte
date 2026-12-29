@@ -1,6 +1,6 @@
 <script lang="ts">
   import * as copy from "../../copy.generated.ts";
-  import type { Program } from "@sabi/core";
+  import type { Program } from "@sabi/core/types/program";
   import { untrack } from "svelte";
 
   import { library } from "../../db/library.ts";
@@ -19,7 +19,9 @@
   const rowCount = $derived(text.split("\n").length + 1);
 
   async function save(): Promise<void> {
-    if (!draft.ok) return;
+    if (!draft.ok) {
+      return;
+    }
     const { program: edited, changedExercises } = draft;
     await saveProgram(edited, changedExercises);
     text = writeProgramDraft(edited, {
@@ -47,20 +49,17 @@
   </div>
   <div class="row">
     <button
-      type="button"
       class="primary"
       disabled={!draft.ok || text === savedText}
       onclick={save}
     >
       {copy.shared_save}
     </button>
-    <button type="button" disabled={text === savedText} onclick={() => (text = savedText)}>
+    <button disabled={text === savedText} onclick={() => (text = savedText)}>
       {copy.program_yaml_revert}
     </button>
   </div>
-  <p class="muted">
-    {copy.program_yaml_help}
-  </p>
+  <p class="muted">{copy.program_yaml_help}</p>
 </div>
 
 <style>

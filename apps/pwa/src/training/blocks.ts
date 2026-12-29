@@ -1,4 +1,5 @@
-import type { Block, Prescription, WorkoutSet } from "@sabi/core";
+import type { Block, Prescription } from "@sabi/core/types/program";
+import type { WorkoutSet } from "@sabi/core/types/workout-set";
 
 import type { IdGenerator } from "./id-generator.ts";
 import { blockSets, mapEntries } from "./sets.ts";
@@ -55,6 +56,8 @@ export type MoveItemParams<Item> = {
 
 export function moveItem<Item>(params: MoveItemParams<Item>): Item[] {
   const { items, from, to } = params;
-  if (to < 0 || to >= items.length) return [...items];
+  if (!Object.hasOwn(items, to)) {
+    return [...items];
+  }
   return items.toSpliced(from, 1).toSpliced(to, 0, ...items.slice(from, from + 1));
 }

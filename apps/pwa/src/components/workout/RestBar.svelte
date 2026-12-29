@@ -11,10 +11,10 @@
   const isOver = $derived(remaining !== null && remaining <= 0);
 </script>
 
-<section class={["rest", { over: isOver }]} aria-label={copy.workout_rest_label}>
+<section class={["row rest", { over: isOver }]} aria-label={copy.workout_rest_label}>
   {#if remaining === null}
     <span class="grow muted">{copy.workout_rest}</span>
-    <button type="button" onclick={() => restTimer.start(restSeconds)}>
+    <button onclick={() => restTimer.start(restSeconds)}>
       {copy.workout_rest_start({ time: formatClock(restSeconds) })}
     </button>
   {:else}
@@ -23,13 +23,12 @@
       <span class="muted">{isOver ? copy.workout_rest_over : copy.workout_rest}</span>
     </span>
     <button
-      type="button"
       aria-label={copy.workout_rest_extend_label}
       onclick={() => restTimer.extend(EXTENSION_SECONDS)}
     >
       {copy.workout_rest_extend}
     </button>
-    <button type="button" onclick={() => restTimer.stop()}>{isOver ? copy.workout_rest_done : copy.workout_rest_skip}</button>
+    <button onclick={() => restTimer.stop()}>{isOver ? copy.workout_rest_done : copy.workout_rest_skip}</button>
     <progress max={restTimer.totalSeconds} value={Math.max(0, remaining)} aria-hidden="true"
     ></progress>
   {/if}
@@ -39,10 +38,6 @@
   .rest {
     position: sticky;
     bottom: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--sunken);

@@ -15,16 +15,30 @@ repos:
         verbose: true
         files: ^(.*\.(ts|js|svelte)|.*tsconfig.*\.json|\.oxlintrc\.json|pnpm-lock\.yaml)$
 
-      - id: ast-grep-scan
-        name: ast-grep scan
-        language: system
-        entry: pnpm exec ast-grep scan
-        pass_filenames: false
-        files: ^(.*\.(ts|svelte|css)|sgconfig\.yml|\.ast-grep/.*)$
-
-      - id: ast-grep-test
-        name: ast-grep test
+      - id: ast-grep-shared
+        name: ast-grep (shared rules)
         language: system
         entry: pnpm exec ast-grep test --skip-snapshot-tests
         pass_filenames: false
         files: ^(sgconfig\.yml|\.ast-grep/.*)$
+
+      - id: ast-grep-core
+        name: ast-grep (packages/core)
+        language: system
+        entry: pnpm --filter @sabi/core rules
+        pass_filenames: false
+        files: ^(\.ast-grep/rules/.*|packages/core/(.*\.(ts)|sgconfig\.yml|\.ast-grep/.*))$
+
+      - id: ast-grep-server
+        name: ast-grep (apps/server)
+        language: system
+        entry: pnpm --filter @sabi/server rules
+        pass_filenames: false
+        files: ^(\.ast-grep/rules/.*|apps/server/(.*\.(ts)|sgconfig\.yml|\.ast-grep/.*))$
+
+      - id: ast-grep-pwa
+        name: ast-grep (apps/pwa)
+        language: system
+        entry: pnpm --filter @sabi/pwa rules
+        pass_filenames: false
+        files: ^(\.ast-grep/rules/.*|apps/pwa/(.*\.(ts|svelte|css)|sgconfig\.yml|\.ast-grep/.*))$

@@ -139,17 +139,12 @@ program_superset_number: Superset {number}
 program_circuit_number: Circuit {number}
 program_replace_label: Replace {name}
 program_reps_from: Reps from
-program_reps_from_label: Lowest reps for {name}
 program_reps_to: to
-program_reps_to_label: Highest reps for {name}
 program_first_load: First load
-program_first_load_label: First load for {name}
 program_progression: Progression
 program_no_progression: Same as last time
 program_sets: Sets
-program_sets_label: Sets of {name}
 program_rest: Rest, seconds
-program_rest_label: Rest after {name}, in seconds
 program_add_to_superset: Add to superset
 program_add_to_superset_title: Do back to back with
 

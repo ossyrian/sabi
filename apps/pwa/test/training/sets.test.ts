@@ -1,35 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkoutSet } from "@sabi/core";
+import { upper } from "@sabi/core/fixture";
 
-import { addSet, completeSet, loggedSets } from "../../src/training/sets.ts";
-import { CREATED_AT } from "../program-fixture.ts";
-import { startUpper } from "../start-upper.ts";
+import { addSet, completeSet, createSets, mapEntries } from "../../src/training/sets.ts";
 
-describe("completeSet", () => {
+const sessionId = "session";
+function newId(): string {
+  return "added";
+}
+
+const planned = upper.blocks.slice(0, 1).map((block) => ({
+  block,
+  sets: createSets({ sessionId, block, newId }),
+}));
+
+describe.each(planned)("the sets of a block", ({ block, sets }) => {
   it.each([
-    { name: "logs the target when reps were left blank", reps: null, expected: 8 },
-    { name: "keeps the reps that were entered", reps: 4, expected: 4 },
+    { name: "log the target when reps were left blank", reps: null, expected: 8 },
+    { name: "keep the reps that were entered", reps: 4, expected: 4 },
   ])("$name", ({ reps, expected }) => {
-    const { session, sets } = startUpper(null);
-    const [set] = sets;
-    const [block] = session.blocks;
-    if (set?.type !== "single" || !block) throw new Error("missing set");
-    const entered: WorkoutSet = { ...set, entries: [{ ...set.entries[0], reps }] };
-    const completed = completeSet({ set: entered, block, completedAt: CREATED_AT });
-    expect(completed.entries[0].reps).toBe(expected);
-    expect(loggedSets([completed, ...sets.slice(1)])).toEqual([completed]);
+    const completed = sets
+      .map((set) => mapEntries(set, (entry) => ({ ...entry, reps })))
+      .map((set) => completeSet({ set, block, completedAt: "2026-01-05T09:00:00.000Z" }));
+    expect(completed.map(({ entries }) => entries[0].reps)).toEqual([expected, expected, expected]);
   });
-});
 
-describe("addSet", () => {
-  it("repeats the previous load in an added set", () => {
-    const { session, sets } = startUpper(8);
-    const [block] = session.blocks;
-    if (!block) throw new Error("missing block");
-    const added = addSet({ session, block, sets, newId: () => "added" });
-    expect(added).toMatchObject({
-      id: "added",
+  it("repeat the previous load in an added set", () => {
+    const heavier = sets.map((set) => mapEntries(set, (entry) => ({ ...entry, load: 62.5 })));
+    expect(addSet({ sessionId, block, sets: heavier, newId })).toMatchObject({
       position: 3,
       entries: [{ load: 62.5, reps: null }],
     });

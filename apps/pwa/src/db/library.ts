@@ -1,19 +1,32 @@
-import type { Exercise, MuscleGroup, Progression } from "@sabi/core";
+import type { Exercise } from "@sabi/core/types/exercise";
+import type { MuscleGroup } from "@sabi/core/types/muscle-group";
+import type { Progression } from "@sabi/core/types/progression";
+import { saveRows } from "@sabi/core/powersync";
+import {
+  exercises,
+  muscleGroups,
+  programs,
+  progressions,
+  sessions,
+  sets,
+} from "@sabi/core/powersync/tables";
+import { eq, sql, type Column, type SQL } from "drizzle-orm";
 
 import type { Library } from "../training/program-names.ts";
-import { live } from "./connection.ts";
-import { watch } from "./live-query.ts";
-import { add } from "./rows.ts";
+import { database } from "./connection.ts";
+import { LiveQuery } from "./live-query.ts";
 
-const exerciseRows = watch({ table: "exercises", clauses: "order by name collate nocase" });
-const progressionRows = watch({
-  table: "progressions",
-  clauses: "order by name collate nocase",
-});
-const muscleGroupRows = watch({
-  table: "muscle_groups",
-  clauses: "order by name collate nocase",
-});
+function byName({ name }: { readonly name: Column }): SQL {
+  return sql`${name} collate nocase`;
+}
+
+const exerciseRows = new LiveQuery(database.select().from(exercises).orderBy(byName(exercises)));
+const progressionRows = new LiveQuery(
+  database.select().from(progressions).orderBy(byName(progressions)),
+);
+const muscleGroupRows = new LiveQuery(
+  database.select().from(muscleGroups).orderBy(byName(muscleGroups)),
+);
 
 export const library = {
   get isLoaded(): boolean {
@@ -50,16 +63,50 @@ export async function createExercise(name: string): Promise<Exercise> {
     created_at: new Date().toISOString(),
     archived_at: null,
   };
-  await add("exercises", exercise);
+  await database.insert(exercises).values(exercise);
   return exercise;
 }
 
-export async function isVariantUsed(variantId: string): Promise<boolean> {
-  const [usage] = await live.select({
-    sql: `select exists (select 1 from programs where instr(sessions, ?1))
-         or exists (select 1 from sessions where instr(blocks, ?1))
-         or exists (select 1 from sets where instr(entries, ?1)) as used`,
-    parameters: [variantId],
+export async function changeExercise(
+  id: string,
+  change: (stored: Exercise) => Partial<Exercise>,
+): Promise<void> {
+  await database.transaction(async (transaction) => {
+    const matching = eq(exercises.id, id);
+    const [stored] = await transaction.select().from(exercises).where(matching);
+    if (!stored) {
+      throw new Error(`no exercise: ${id}`);
+    }
+    await transaction.update(exercises).set(change(stored)).where(matching);
   });
-  return usage?.["used"] === 1;
+}
+
+export async function isVariantUsed(variantId: string): Promise<boolean> {
+  const mentions = (column: Column): SQL => sql`instr(${column}, ${variantId})`;
+  const uses = await Promise.all([
+    database.select({ id: programs.id }).from(programs).where(mentions(programs.sessions)).limit(1),
+    database.select({ id: sessions.id }).from(sessions).where(mentions(sessions.blocks)).limit(1),
+    database.select({ id: sets.id }).from(sets).where(mentions(sets.entries)).limit(1),
+  ]);
+  return uses.flat().length > 0;
+}
+
+export async function saveProgression(progression: Progression): Promise<void> {
+  await database.transaction(async (transaction) =>
+    saveRows(transaction, { table: progressions, rows: [progression], existing: "replace" }),
+  );
+}
+
+export async function removeProgression(id: string): Promise<void> {
+  await database.delete(progressions).where(eq(progressions.id, id));
+}
+
+export async function createMuscleGroup(name: string): Promise<void> {
+  await database
+    .insert(muscleGroups)
+    .values({ id: crypto.randomUUID(), name, created_at: new Date().toISOString() });
+}
+
+export async function removeMuscleGroup(id: string): Promise<void> {
+  await database.delete(muscleGroups).where(eq(muscleGroups.id, id));
 }

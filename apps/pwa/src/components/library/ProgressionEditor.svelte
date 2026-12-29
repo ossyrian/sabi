@@ -1,9 +1,9 @@
 <script lang="ts">
   import * as copy from "../../copy.generated.ts";
-  import type { Progression } from "@sabi/core";
+  import type { Progression } from "@sabi/core/types/progression";
   import { untrack } from "svelte";
 
-  import * as rows from "../../db/rows.ts";
+  import { removeProgression, saveProgression } from "../../db/library.ts";
   import { progressionProblemText } from "../../wording/problem-text.ts";
   import { compileProgression } from "../../training/progression.ts";
   import ConfirmButton from "../controls/ConfirmButton.svelte";
@@ -29,12 +29,11 @@
 
   async function save(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    const edited = { name: name.trim(), expression: expression.trim() };
-    if (isNew) await rows.add("progressions", { ...progression, ...edited });
-    else {
-      const change = (stored: Progression): Progression => ({ ...stored, ...edited });
-      await rows.change({ table: "progressions", id: progression.id, change });
-    }
+    await saveProgression({
+      ...progression,
+      name: name.trim(),
+      expression: expression.trim(),
+    });
     onsaved?.();
   }
 </script>
@@ -42,11 +41,11 @@
 <form class="card" onsubmit={save}>
   <label>
     {copy.library_name}
-    <input type="text" bind:value={name} />
+    <input bind:value={name} />
   </label>
   <label>
     {copy.library_progression_expression}
-    <input type="text" class="code" autocapitalize="off" spellcheck="false" bind:value={expression} />
+    <input class="code" autocapitalize="off" spellcheck="false" bind:value={expression} />
   </label>
   {#if compiled.ok}
     <ul class="muted numeric">
@@ -75,7 +74,7 @@
         title={copy.library_progression_delete_title({ name: progression.name })}
         message={copy.library_progression_delete_message}
         confirmLabel={copy.shared_delete}
-        onconfirm={() => rows.remove("progressions", progression.id)}
+        onconfirm={() => removeProgression(progression.id)}
       >
         {copy.shared_delete}
       </ConfirmButton>

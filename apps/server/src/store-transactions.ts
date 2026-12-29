@@ -1,142 +1,207 @@
+import type { CrudEntry, CrudTransaction, TransactionResult } from "@sabi/core/api/schemas/data";
+import { explainError } from "@sabi/core/errors/explain-error";
+import { jsonFields } from "@sabi/core/io/json";
+import { exerciseSchema } from "@sabi/core/types/exercise";
+import { muscleGroupSchema } from "@sabi/core/types/muscle-group";
+import { programSchema } from "@sabi/core/types/program";
+import { progressionSchema } from "@sabi/core/types/progression";
+import { rejectedWriteSchema } from "@sabi/core/types/rejected-write";
+import { sessionSchema } from "@sabi/core/types/session";
+import { tableNameSchema, type TableName } from "@sabi/core/types/snapshot";
+import { setColumnsSchema, workoutSetSchema } from "@sabi/core/types/workout-set";
+import type { PostgresEngine } from "@sabi/core/postgres";
+import * as tables from "@sabi/core/postgres/tables";
+import { DrizzleQueryError, eq } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import Type from "typebox";
+import { DecodeUnsafe, Value } from "typebox/value";
+
 import {
-  InvalidDataError,
-  PermanentDatabaseError,
-  rows,
-  TABLE_NAMES,
-  TemporaryDatabaseError,
-  type CrudEntry,
-  type CrudTransaction,
-  type Engine,
+  classifyPostgresError,
+  type DatabaseFailure,
   type PermanentErrorCode,
-  type TableName,
-  type TransactionResult,
-} from "@sabi/core";
+} from "./postgres-errors.ts";
+
+type RowTable = PgTable & { readonly id: PgColumn };
+
+const TABLES: Readonly<Record<TableName, RowTable>> = {
+  muscle_groups: tables.muscleGroups,
+  exercises: tables.exercises,
+  progressions: tables.progressions,
+  programs: tables.programs,
+  sessions: tables.sessions,
+  sets: tables.sets,
+  rejected_writes: tables.rejectedWrites,
+};
+
+const ONLY_KNOWN_COLUMNS = { additionalProperties: false };
+
+const ROWS = {
+  muscle_groups: jsonFields(muscleGroupSchema),
+  exercises: jsonFields(exerciseSchema),
+  progressions: jsonFields(progressionSchema),
+  programs: jsonFields(programSchema),
+  sessions: jsonFields(sessionSchema),
+  sets: jsonFields(workoutSetSchema),
+  rejected_writes: jsonFields(rejectedWriteSchema),
+};
+
+const CHANGES = {
+  ...ROWS,
+  sets: jsonFields(setColumnsSchema),
+};
+
+type Transact = PostgresEngine["transact"];
+type Transaction = Parameters<Parameters<Transact>[0]>[0];
 
 class RejectedOperation extends Error {
   readonly code: PermanentErrorCode;
-  readonly index: number;
 
-  constructor(error: PermanentDatabaseError, index: number) {
-    super(error.message);
-    this.code = error.code;
-    this.index = index;
+  constructor(code: PermanentErrorCode, message: string) {
+    super(message);
+    this.code = code;
   }
 }
 
-function findTable(name: string): TableName {
-  const table = TABLE_NAMES.find((candidate) => candidate === name);
-  if (!table) throw new PermanentDatabaseError("SCHEMA_MISMATCH", `unknown table: ${name}`);
-  return table;
+function requireTableName(name: string): TableName {
+  if (!Value.Check(tableNameSchema, name)) {
+    throw new RejectedOperation("SCHEMA_MISMATCH", `unknown table: ${name}`);
+  }
+  return name;
 }
 
-type InsertParams<Table extends TableName> = {
-  readonly engine: Engine;
-  readonly table: Table;
-  readonly id: string;
-  readonly cells: Readonly<Record<string, unknown>>;
-};
-
-async function insertOrUpdate<Table extends TableName>(params: InsertParams<Table>): Promise<void> {
-  const { engine, table, id, cells } = params;
-  const row = rows.decode(table, { ...cells, id });
-  await engine.write({ table, rows: [row], existing: "keep" });
-  await engine.update({ table, id, changes: rows.decodeChanges(table, cells) });
-}
-
-async function storeOperation(engine: Engine, operation: CrudEntry): Promise<void> {
-  const { op, id, op_data: cells = {} } = operation;
-  const table = findTable(operation.table);
-  switch (op) {
-    case "PUT":
-      await insertOrUpdate({ engine, table, id, cells });
-      return;
-    case "PATCH":
-      await engine.update({ table, id, changes: rows.decodeChanges(table, cells) });
-      return;
-    case "DELETE":
-      await engine.delete({ table, where: { id } });
+function requireValid<Result>(read: () => Result): Result {
+  try {
+    return read();
+  } catch (error) {
+    throw new RejectedOperation("INVALID_DATA", explainError(error));
   }
 }
 
-function toPermanentError(error: unknown): PermanentDatabaseError {
-  if (error instanceof PermanentDatabaseError) return error;
-  const message = error instanceof Error ? error.message : String(error);
-  const isInvalid = error instanceof InvalidDataError || error instanceof SyntaxError;
-  return new PermanentDatabaseError(isInvalid ? "INVALID_DATA" : "UNCLASSIFIED_ERROR", message);
-}
+type Row = Readonly<Record<string, unknown>>;
 
-async function storeTransaction(engine: Engine, { crud }: CrudTransaction): Promise<void> {
-  await engine.transaction(async (transaction) => {
-    for (const [index, operation] of crud.entries()) {
-      try {
-        await storeOperation(transaction, operation);
-      } catch (error) {
-        if (error instanceof TemporaryDatabaseError) throw error;
-        throw new RejectedOperation(toPermanentError(error), index);
-      }
-    }
+function readChanges({ table, id, op_data: cells }: CrudEntry): Row {
+  const schema = Type.Partial(CHANGES[requireTableName(table)], ONLY_KNOWN_COLUMNS);
+  return requireValid(() => {
+    const changes = Value.Parse(schema, { ...cells, id });
+    return DecodeUnsafe({}, schema, changes) as Row;
   });
 }
 
-type RejectParams = {
-  readonly engine: Engine;
-  readonly transaction: CrudTransaction;
-  readonly error: unknown;
+function readRow({ table, id, op_data: cells }: CrudEntry): Row {
+  const schema = ROWS[requireTableName(table)];
+  return requireValid(() => Value.Decode(schema, { ...cells, id }));
+}
+
+type Statement = (transaction: Transaction, operation: CrudEntry) => PromiseLike<unknown>;
+
+const STATEMENTS: Readonly<Record<CrudEntry["op"], Statement>> = {
+  PUT: (transaction, operation) => {
+    const table = TABLES[requireTableName(operation.table)];
+    const changes = readChanges(operation);
+    return transaction
+      .insert(table)
+      .values(readRow(operation))
+      .onConflictDoUpdate({ target: table.id, set: changes });
+  },
+  PATCH: (transaction, operation) => {
+    const table = TABLES[requireTableName(operation.table)];
+    return transaction.update(table).set(readChanges(operation)).where(eq(table.id, operation.id));
+  },
+  DELETE: (transaction, operation) => {
+    const table = TABLES[requireTableName(operation.table)];
+    return transaction.delete(table).where(eq(table.id, operation.id));
+  },
 };
 
-async function rejectTransaction(params: RejectParams): Promise<TransactionResult> {
-  const { engine, transaction, error } = params;
-  const { code, message } = error instanceof RejectedOperation ? error : toPermanentError(error);
+function isExpected(error: unknown): boolean {
+  return error instanceof RejectedOperation || error instanceof DrizzleQueryError;
+}
+
+function rejectBug(error: unknown, { op, table, id }: CrudEntry): RejectedOperation {
+  console.error("failed to run an operation:", { op, table, id, error });
+  return new RejectedOperation("UNCLASSIFIED_ERROR", explainError(error));
+}
+
+function toRejection(error: unknown, operation: CrudEntry): unknown {
+  return isExpected(error) ? error : rejectBug(error, operation);
+}
+
+async function runOperation(transaction: Transaction, operation: CrudEntry): Promise<void> {
+  try {
+    await STATEMENTS[operation.op](transaction, operation);
+  } catch (error) {
+    throw toRejection(error, operation);
+  }
+}
+
+function classify(error: unknown): DatabaseFailure {
+  return error instanceof RejectedOperation ? error : classifyPostgresError(error);
+}
+
+type FailedTransaction = {
+  readonly transact: Transact;
+  readonly transaction: CrudTransaction;
+  readonly failure: DatabaseFailure;
+  readonly index: number;
+};
+
+async function rejectTransaction(params: FailedTransaction): Promise<TransactionResult> {
+  const { transact, transaction, failure, index } = params;
+  const { code, message } = failure;
   const id = crypto.randomUUID();
   console.warn("rejected a transaction:", { id, code, operations: transaction.crud.length });
-  const rejected = {
-    id,
-    error_code: code,
-    message,
-    operations: JSON.stringify(transaction.crud),
-    rejected_at: new Date().toISOString(),
-  };
-  await engine.write({ table: "rejected_writes", rows: [rejected], existing: "keep" });
+  await transact(async (database) =>
+    database.insert(tables.rejectedWrites).values({
+      id,
+      error_code: code,
+      message,
+      operations: JSON.stringify(transaction.crud),
+      rejected_at: new Date().toISOString(),
+    }),
+  );
   return {
     status: "fatal_error",
     requires_client_handling: false,
     message,
-    failed_operation: {
-      error_code: code,
-      message,
-      ...(error instanceof RejectedOperation ? { operation_index: error.index } : {}),
-    },
+    failed_operation: { error_code: code, message, operation_index: index },
   };
 }
 
+async function settleFailure(params: FailedTransaction): Promise<TransactionResult> {
+  const { code, message } = params.failure;
+  return code === "TEMPORARY" ? { status: "retryable_error", message } : rejectTransaction(params);
+}
+
 async function settleTransaction(
-  engine: Engine,
+  transact: Transact,
   transaction: CrudTransaction,
 ): Promise<TransactionResult> {
+  let index = 0;
   try {
-    await storeTransaction(engine, transaction);
+    await transact(async (database) => {
+      for (const [at, operation] of transaction.crud.entries()) {
+        index = at;
+        await runOperation(database, operation);
+      }
+    });
     return { status: "success" };
   } catch (error) {
-    if (error instanceof TemporaryDatabaseError) {
-      return { status: "retryable_error", message: error.message };
-    }
-    return rejectTransaction({ engine, transaction, error });
+    return settleFailure({ transact, transaction, failure: classify(error), index });
   }
 }
 
 export async function storeTransactions(
-  engine: Engine,
+  { transact }: Pick<PostgresEngine, "transact">,
   transactions: readonly CrudTransaction[],
 ): Promise<TransactionResult[]> {
   const results: TransactionResult[] = [];
+  const settleNext = async (transaction: CrudTransaction): Promise<TransactionResult> =>
+    results.every(({ status }) => status === "success")
+      ? settleTransaction(transact, transaction)
+      : { status: "not_attempted" };
   for (const transaction of transactions) {
-    const result = await settleTransaction(engine, transaction);
-    results.push(result);
-    if (result.status !== "success") break;
+    results.push(await settleNext(transaction));
   }
-  const missing = transactions.length - results.length;
-  return [
-    ...results,
-    ...Array.from({ length: missing }, () => ({ status: "not_attempted" as const })),
-  ];
+  return results;
 }

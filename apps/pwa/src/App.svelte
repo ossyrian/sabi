@@ -64,7 +64,7 @@
     <main class="page">
       <h1>{copy.frame_broken_title}</h1>
       <p class="error">{error instanceof Error ? error.message : String(error)}</p>
-      <button type="button" onclick={reset}>{copy.frame_broken_retry}</button>
+      <button onclick={reset}>{copy.frame_broken_retry}</button>
     </main>
   {/snippet}
 </svelte:boundary>

@@ -1,32 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { nameProgram, resolveProgram } from "../../src/training/program-names.ts";
-import { benchPress, CREATED_AT, library, sequentialIds, upperLower } from "../program-fixture.ts";
+import { benchPress, row, upperLower } from "@sabi/core/fixture";
 
-const resolveParams = {
-  library,
-  program: upperLower,
-  newId: sequentialIds(),
-  createdAt: CREATED_AT,
-};
+import { resolveProgram } from "../../src/training/program-names.ts";
 
-const press = {
-  variant: null,
-  reps: { min: 5, max: 5 },
-  load: null,
-  progression: null,
-};
+const press = { variant: null, reps: { min: 5, max: 5 }, load: null, progression: null };
 
 describe("resolveProgram", () => {
-  it("restores the program that was named", () => {
-    const document = nameProgram(upperLower, library);
-    expect(resolveProgram({ ...resolveParams, document })).toEqual({
-      ok: true,
-      program: upperLower,
-      changedExercises: [],
-    });
-  });
-
   it("matches names without regard to case and creates what the library lacks", () => {
     const smith = { exercise: "bench press", variant: "Smith machine" };
     const blocks = [smith, { exercise: "Dip" }, { exercise: "dip" }].map((line) => ({
@@ -34,23 +14,36 @@ describe("resolveProgram", () => {
       rest_seconds: 60,
       exercises: [{ ...press, ...line }],
     }));
+    let count = 0;
     const resolved = resolveProgram({
-      ...resolveParams,
+      library: { exercises: [benchPress, row], progressions: [] },
+      program: upperLower,
+      newId: () => `new-${(count += 1)}`,
+      createdAt: "2026-01-05T09:00:00.000Z",
       document: { name: "Push", notes: null, sessions: [{ name: "Day 1", blocks }] },
     });
-    if (!resolved.ok) throw new Error(JSON.stringify(resolved.unknownProgressions));
-    const [bench, dip] = resolved.changedExercises;
-    expect(resolved.changedExercises).toHaveLength(2);
-    expect(bench?.variants.map((variant) => variant.name)).toEqual([
-      ...benchPress.variants.map((variant) => variant.name),
-      "Smith machine",
-    ]);
-    expect(dip?.name).toBe("Dip");
-    const resolvedBlocks = resolved.program.sessions[0]?.blocks ?? [];
-    expect(resolvedBlocks.map((block) => block.exercises[0]?.exercise_id)).toEqual([
-      "bench",
-      dip?.id,
-      dip?.id,
-    ]);
+    const smithId = "new-1";
+    const dipId = "new-3";
+    expect(resolved).toMatchObject({
+      ok: true,
+      changedExercises: [
+        {
+          name: "Bench Press",
+          variants: [...benchPress.variants, { id: smithId, name: "Smith machine" }],
+        },
+        { id: dipId, name: "Dip" },
+      ],
+      program: {
+        sessions: [
+          {
+            blocks: [
+              { exercises: [{ exercise_id: "bench", variant_id: smithId }] },
+              { exercises: [{ exercise_id: dipId }] },
+              { exercises: [{ exercise_id: dipId }] },
+            ],
+          },
+        ],
+      },
+    });
   });
 });

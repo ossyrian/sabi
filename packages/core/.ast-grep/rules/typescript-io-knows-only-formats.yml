@@ -1,0 +1,16 @@
+id: typescript-io-knows-only-formats
+language: typescript
+severity: error
+message: >-
+  io/ converts between any schema and one format, such as csv(schema). It must
+  not know a type of Sabi. Put a mapping that is special to one type in a module
+  of its own, such as snapshot/, and build it from the formats in io/.
+rule:
+  kind: string
+  regex: ^.\.\./
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "src/io/**"

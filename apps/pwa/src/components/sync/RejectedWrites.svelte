@@ -1,7 +1,6 @@
 <script lang="ts">
   import * as copy from "../../copy.generated.ts";
-  import { rejectedWrites } from "../../db/rejected-writes.ts";
-  import * as rows from "../../db/rows.ts";
+  import { rejectedWrites, removeRejectedWrite } from "../../db/rejected-writes.ts";
   import { formatDate } from "../../wording/format.ts";
 
   const rejected = $derived(rejectedWrites.items ?? []);
@@ -18,9 +17,9 @@
     <ul class="stack">
       {#each rejected as write (write.id)}
         <li class="stack">
-          <div class="row spread">
+          <div class="row">
             <span class="grow">{formatDate(write.rejected_at)}</span>
-            <button type="button" onclick={() => rows.remove("rejected_writes", write.id)}>
+            <button onclick={() => removeRejectedWrite(write.id)}>
               {copy.data_rejected_dismiss}
             </button>
           </div>

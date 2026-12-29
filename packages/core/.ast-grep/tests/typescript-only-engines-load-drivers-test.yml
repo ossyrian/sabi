@@ -1,0 +1,8 @@
+id: typescript-only-engines-load-drivers
+valid:
+  - 'import { eq } from "drizzle-orm";'
+  - 'import { openPostgres } from "@sabi/core/postgres";'
+invalid:
+  - 'import pg from "pg";'
+  - 'import { drizzle } from "drizzle-orm/node-postgres";'
+  - 'import type { Transaction } from "@powersync/common";'

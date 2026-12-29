@@ -1,0 +1,17 @@
+id: typescript-io-uses-typebox-codecs
+language: typescript
+severity: error
+message: >-
+  A format in io/ is a TypeBox codec: Type.Codec(schema).Decode(...).Encode(...).
+  Callers use Value.Decode and Value.Encode. Do not write a codec interface, a
+  result type or marshal and unmarshal functions around TypeBox.
+rule:
+  any:
+    - kind: interface_declaration
+    - kind: class_declaration
+    - kind: property_identifier
+      regex: ^(un)?marshal$
+    - kind: identifier
+      regex: ^(un)?marshal
+files:
+  - "src/io/**"

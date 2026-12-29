@@ -1,5 +1,5 @@
-import { readAs } from "@sabi/core";
 import Type, { type Static } from "typebox";
+import { Value } from "typebox/value";
 
 import { clock } from "./clock.ts";
 
@@ -12,7 +12,7 @@ type Rest = Static<typeof restSchema>;
 
 function readRest(): Rest | null {
   const stored = localStorage.getItem(STORAGE_KEY);
-  return stored === null ? null : readAs(restSchema, JSON.parse(stored));
+  return stored === null ? null : Value.Parse(restSchema, JSON.parse(stored));
 }
 
 class RestTimer {
@@ -24,7 +24,7 @@ class RestTimer {
   }
 
   get totalSeconds(): number {
-    return this.#rest?.seconds ?? 0;
+    return this.#rest ? this.#rest.seconds : 0;
   }
 
   start(seconds: number): void {
@@ -32,7 +32,9 @@ class RestTimer {
   }
 
   extend(seconds: number): void {
-    if (!this.#rest) return;
+    if (!this.#rest) {
+      return;
+    }
     const { endsAt, seconds: total } = this.#rest;
     this.#set({ endsAt: endsAt + seconds * 1000, seconds: total + seconds });
   }
@@ -53,7 +55,9 @@ class RestTimer {
   }
 
   #clearAlarm(): void {
-    if (this.#alarm !== null) clearTimeout(this.#alarm);
+    if (this.#alarm !== null) {
+      clearTimeout(this.#alarm);
+    }
   }
 }
 

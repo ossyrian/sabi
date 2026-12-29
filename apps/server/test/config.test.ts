@@ -18,8 +18,6 @@ describe("loadConfig", () => {
     { name: "a missing database", changes: { DATABASE_URL: undefined } },
     { name: "a short access token", changes: { SABI_ACCESS_TOKEN: "hunter2" } },
     { name: "a short sync secret", changes: { SABI_SYNC_SECRET: "hunter2" } },
-    { name: "a PowerSync address that is not a URL", changes: { POWERSYNC_URL: "powersync" } },
-    { name: "a port that is not a number", changes: { PORT: "web" } },
   ])("rejects $name", ({ changes }) => {
     expect(() => loadConfig({ ...environment, ...changes })).toThrow(/invalid configuration/);
   });

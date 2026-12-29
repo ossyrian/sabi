@@ -1,8 +1,8 @@
 <script lang="ts">
   type Props = {
-    label: string;
     value: number | null;
     onchange: (value: number | null) => Promise<void>;
+    label?: string;
     placeholder?: string;
     isWhole?: boolean;
     isRequired?: boolean;
@@ -10,30 +10,39 @@
 
   const { label, value, onchange, placeholder, isWhole, isRequired }: Props = $props();
 
+  const formatted = $derived(String(value ?? ""));
+  const isAllowed = $derived(isWhole ? Number.isInteger : Number.isFinite);
+
+  function toNumber(text: string): number {
+    return text === "" ? Number.NaN : Number(text.replace(",", "."));
+  }
+
   function parse(text: string): number | null {
-    const number = Number(text.trim().replace(",", "."));
-    const isValid = number >= 0 && (!isWhole || Number.isInteger(number));
-    return text.trim() !== "" && isValid ? number : null;
+    const number = toNumber(text);
+    return [number >= 0, isAllowed(number)].every(Boolean) ? number : null;
+  }
+
+  function isRefused(text: string): boolean {
+    return parse(text) === null && [isRequired, text !== ""].some(Boolean);
   }
 
   async function save(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
     const input = event.currentTarget;
-    const entered = parse(input.value);
-    if (entered === null && (isRequired || input.value.trim() !== "")) {
-      input.value = String(value ?? "");
+    const text = input.value.trim();
+    if (isRefused(text)) {
+      input.value = formatted;
       return;
     }
-    await onchange(entered);
+    await onchange(parse(text));
   }
 </script>
 
 <input
-  type="text"
   class="numeric"
   inputmode={isWhole ? "numeric" : "decimal"}
   autocomplete="off"
   aria-label={label}
-  value={value ?? ""}
+  value={formatted}
   {placeholder}
   onfocus={(event) => event.currentTarget.select()}
   onchange={save}

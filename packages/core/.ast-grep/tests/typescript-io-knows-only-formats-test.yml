@@ -1,0 +1,7 @@
+id: typescript-io-knows-only-formats
+valid:
+  - 'import { json } from "./json.ts";'
+  - 'import Papa from "papaparse";'
+invalid:
+  - 'import { exerciseSchema } from "../types/exercise.ts";'
+  - 'import type { Engine } from "../db/engine.ts";'

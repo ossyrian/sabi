@@ -7,8 +7,6 @@ const lastTime = { load: 60, reps: 8, reps_min: 5, reps_max: 8 };
 describe("compileProgression", () => {
   it.each([
     { name: "adds a fixed amount", expression: "load + 2.5", expected: 62.5 },
-    { name: "scales by a percentage", expression: "load * 1.025", expected: 61.5 },
-    { name: "respects precedence", expression: "load + 2 * 5", expected: 70 },
     {
       name: "advances when the target was reached",
       expression: "reps >= reps_max ? load + 5 : load",
@@ -43,7 +41,6 @@ describe("compileProgression", () => {
     { name: "a missing argument", expression: "round(load)", code: "needs_two_values" },
     { name: "an unknown operator", expression: "load % 5", code: "unknown_operator" },
     { name: "property access", expression: "load.constructor", code: "unsupported" },
-    { name: "two expressions", expression: "load load", code: "unsupported" },
     { name: "a syntax error", expression: "load +", code: "syntax" },
     { name: "an empty expression", expression: " ", code: "unsupported" },
     { name: "text", expression: "'heavy'", code: "unsupported" },

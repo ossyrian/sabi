@@ -2,7 +2,7 @@ import Type, { type Static } from "typebox";
 
 import { id, load, name, notes, optionalId, timestamp } from "./fields.ts";
 
-const repRangeSchema = Type.Refine(
+export const repRangeSchema = Type.Refine(
   Type.Object({ min: Type.Integer({ minimum: 1 }), max: Type.Integer({ minimum: 1 }) }),
   (reps) => reps.min <= reps.max,
   () => "must have the lowest reps first",

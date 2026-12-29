@@ -1,14 +1,10 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import type { PowerSyncDatabase } from "@powersync/node";
+import { describe, expect, it } from "vitest";
 
-import { PowerSyncDatabase } from "@powersync/node";
-import { describe, expect, it, onTestFinished } from "vitest";
+import type { CrudTransaction, TransactionResult } from "@sabi/core/api/schemas/data";
 
-import type { CrudTransaction, TransactionResult } from "@sabi/core";
-
-import { powerSyncSchema } from "../../src/db/engines/powersync/schema.ts";
-import { uploadTransactions } from "../../src/db/engines/powersync/upload.ts";
+import { uploadTransactions } from "../../src/db/engines/powersync/sync.ts";
+import { openTestPowerSync } from "./powersync.ts";
 
 const success: TransactionResult = { status: "success" };
 const notAttempted: TransactionResult = { status: "not_attempted" };
@@ -23,32 +19,18 @@ function fatal(requiresClientHandling: boolean): TransactionResult {
 }
 
 async function openWith(transactionSizes: readonly number[]): Promise<PowerSyncDatabase> {
-  const database = new PowerSyncDatabase({
-    schema: powerSyncSchema,
-    database: {
-      dbFilename: "upload.db",
-      dbLocation: mkdtempSync(join(tmpdir(), "sabi-")),
-      implementation: { type: "node:sqlite" },
-    },
-  });
-  onTestFinished(async () => database.close());
+  const database = openTestPowerSync();
   for (const [index, size] of transactionSizes.entries()) {
-    await database.writeTransaction(async (transaction) => {
-      for (let row = 0; row < size; row += 1) {
-        await transaction.execute("insert into sets (id, position) values (?, ?)", [
-          `${index}-${row}`,
-          row,
-        ]);
-      }
-    });
+    await database.execute(
+      "insert into sets (id, position) select ? || value, value from json_each(?)",
+      [`${index}-`, JSON.stringify([...Array(size).keys()])],
+    );
   }
   return database;
 }
 
 async function countQueued(database: PowerSyncDatabase): Promise<number> {
-  const queued: unknown[] = [];
-  for await (const transaction of database.getCrudTransactions()) queued.push(transaction);
-  return queued.length;
+  return (await database.getUploadQueueStats()).count;
 }
 
 describe("uploadTransactions", () => {

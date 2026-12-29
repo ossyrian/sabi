@@ -9,9 +9,9 @@ test.beforeAll(async ({ request, baseURL }) => {
   const response = await request.get(`${baseURL}/api/export?format=jsonl`, {
     headers: { authorization: `Bearer ${ACCESS_TOKEN}` },
   });
-  if (!response.ok()) throw new Error(`set SABI_E2E_TOKEN: the server said ${response.status()}`);
+  expect(response.ok(), "SABI_E2E_TOKEN is the access token of the server").toBe(true);
   const [, ...rows] = (await response.text()).trim().split("\n");
-  if (rows.length > 0) throw new Error(`use an empty server: this one has ${rows.length} rows`);
+  expect(rows, "the server is empty").toEqual([]);
 });
 
 async function connect(page: Page, token: string): Promise<void> {

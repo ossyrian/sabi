@@ -1,77 +1,150 @@
-import type { CommonPowerSyncDatabase, Transaction } from "@powersync/common";
+import type { CommonPowerSyncDatabase } from "@powersync/common";
+import {
+  DrizzleAppSchema,
+  wrapPowerSyncWithDrizzle,
+  type PowerSyncSQLiteDatabase,
+} from "@powersync/drizzle-driver";
+import { PowerSyncDatabase, WASQLiteVFS } from "@powersync/web";
+import { eq, getTableName, inArray, type Query } from "drizzle-orm";
+import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import { Value } from "typebox/value";
 
-import type { DeleteParams, Engine, ReadParams, UpdateParams, WriteParams } from "../../engine.ts";
-import { decode, encode } from "../../rows.ts";
-import { columnKinds, type TableName, type TableRows } from "../../tables.ts";
+import { toError } from "../../../errors/explain-error.ts";
+import { snapshotSchema, type Snapshot } from "../../../types/snapshot.ts";
+import type { Engine, ExistingRows } from "../../engine.ts";
+import { PowerSyncSync } from "./sync.ts";
+import * as tables from "./tables.ts";
 
-function matches(where: object): string {
-  const conditions = Object.keys(where).map((column) => `${column} is ?`);
-  return conditions.join(" and ") || "true";
+type RowTable = SQLiteTable & { readonly id: SQLiteColumn };
+
+const ROWS_PER_INSERT = 500;
+const TABLES = Object.values<RowTable>(tables);
+
+export const powerSyncSchema = new DrizzleAppSchema(tables);
+
+export type Transaction = Parameters<Parameters<PowerSyncSQLiteDatabase["transaction"]>[0]>[0];
+
+export type WatchParams<Row> = {
+  readonly query: { toSQL(): Query; execute(): Promise<Row[]> };
+  readonly onRows: (rows: readonly Row[]) => void;
+  readonly onError: (error: Error) => void;
+};
+
+export type PowerSyncEngine = Engine & {
+  watch<Row>(params: WatchParams<Row>): () => void;
+  readonly database: PowerSyncSQLiteDatabase;
+  readonly sync: PowerSyncSync;
+};
+
+export type SaveRowsParams = {
+  readonly table: RowTable;
+  readonly rows: readonly { readonly id: string }[];
+  readonly existing: ExistingRows;
+};
+
+type RowsParams = Omit<SaveRowsParams, "existing">;
+
+async function insertRows(transaction: Transaction, { table, rows }: RowsParams): Promise<void> {
+  if (rows.length > 0) {
+    await transaction.insert(table).values([...rows]);
+  }
 }
 
-export class PowerSyncEngine implements Engine {
-  readonly #connection: CommonPowerSyncDatabase | Transaction;
-
-  constructor(connection: CommonPowerSyncDatabase | Transaction) {
-    this.#connection = connection;
+async function updateRows(transaction: Transaction, { table, rows }: RowsParams): Promise<void> {
+  for (const row of rows) {
+    await transaction.update(table).set(row).where(eq(table.id, row.id));
   }
+}
 
-  async read<Table extends TableName>(params: ReadParams<Table>): Promise<TableRows[Table][]> {
-    const { table, where = {} } = params;
-    const rows = await this.#connection.getAll<Record<string, unknown>>(
-      `select * from ${table} where ${matches(where)} order by id`,
-      Object.values(where),
-    );
-    return rows.map((row) => decode(table, row));
+async function saveBatch(transaction: Transaction, params: SaveRowsParams): Promise<void> {
+  const { table, rows, existing } = params;
+  const ids = rows.map(({ id }) => id);
+  const stored = await transaction
+    .select({ id: table.id })
+    .from(table)
+    .where(inArray(table.id, ids));
+  const storedIds = new Set(stored.map(({ id }) => id));
+  await insertRows(transaction, { table, rows: rows.filter(({ id }) => !storedIds.has(id)) });
+  if (existing === "replace") {
+    await updateRows(transaction, { table, rows: rows.filter(({ id }) => storedIds.has(id)) });
   }
+}
 
-  async transaction<Result>(work: (engine: Engine) => Promise<Result>): Promise<Result> {
-    const connection = this.#connection;
-    if (!("writeTransaction" in connection)) return work(this);
-    return connection.writeTransaction(async (transaction) =>
-      work(new PowerSyncEngine(transaction)),
-    );
+export async function saveRows(transaction: Transaction, params: SaveRowsParams): Promise<void> {
+  for (let at = 0; at < params.rows.length; at += ROWS_PER_INSERT) {
+    const rows = params.rows.slice(at, at + ROWS_PER_INSERT);
+    await saveBatch(transaction, { ...params, rows });
   }
+}
 
-  async write<Table extends TableName>(params: WriteParams<Table>): Promise<void> {
-    if ("writeTransaction" in this.#connection) {
-      await this.transaction(async (engine) => engine.write(params));
-      return;
-    }
-    const { table, rows, existing } = params;
-    const stored = await this.#connection.getAll<{ id: string }>(
-      `select id from ${table} where id in (select value from json_each(?))`,
-      [JSON.stringify(rows.map(({ id }) => id))],
-    );
-    const storedIds = new Set(stored.map(({ id }) => id));
-    const columns = [...columnKinds(table).keys()];
-    const values = columns.map((column) => `value->>'${column}'`);
-    const added = rows.filter(({ id }) => !storedIds.has(id)).map((row) => encode(table, row));
-    await this.#connection.execute(
-      `insert into ${table} (${columns.join(", ")}) select ${values.join(", ")} from json_each(?)`,
-      [JSON.stringify(added)],
-    );
-    if (existing === "keep") return;
-    for (const changes of rows.filter(({ id }) => storedIds.has(id))) {
-      await this.update({ table, id: changes.id, changes });
-    }
-  }
+function rowsOf(snapshot: Snapshot, table: RowTable): SaveRowsParams["rows"] {
+  const rows: Readonly<Record<string, SaveRowsParams["rows"]>> = snapshot;
+  return rows[getTableName(table)] ?? [];
+}
 
-  async update(params: UpdateParams): Promise<void> {
-    const { table, id, changes } = params;
-    const cells = Object.entries(encode(table, changes)).filter(([column]) => column !== "id");
-    if (cells.length === 0) return;
-    await this.#connection.execute(
-      `update ${table} set ${cells.map(([column]) => `${column} = ?`).join(", ")} where id = ?`,
-      [...cells.map(([, cell]) => cell), id],
-    );
-  }
+export function createPowerSyncEngine(powerSync: CommonPowerSyncDatabase): PowerSyncEngine {
+  const database = wrapPowerSyncWithDrizzle(powerSync);
+  return {
+    database,
+    sync: new PowerSyncSync(powerSync),
 
-  async delete<Table extends TableName>(params: DeleteParams<Table>): Promise<void> {
-    const { table, where } = params;
-    await this.#connection.execute(
-      `delete from ${table} where ${matches(where)}`,
-      Object.values(where),
-    );
-  }
+    watch: ({ query, onRows, onError }) => {
+      const subscription = new AbortController();
+      const { signal } = subscription;
+      const reportError = (thrown: unknown): void => {
+        onError(toError(thrown));
+      };
+      const publish: typeof onRows = (rows) => {
+        if (!signal.aborted) {
+          onRows(rows);
+        }
+      };
+      const readRows = async (): Promise<void> => {
+        try {
+          publish(await query.execute());
+        } catch (error) {
+          reportError(error);
+        }
+      };
+      const listen = async (): Promise<void> => {
+        try {
+          const { sql, params } = query.toSQL();
+          const watched = await powerSync.resolveTables(sql, params);
+          const handler = { onChange: readRows, onError: reportError };
+          powerSync.onChange(handler, { tables: watched, signal, triggerImmediate: true });
+        } catch (error) {
+          reportError(error);
+        }
+      };
+      void listen();
+      return () => {
+        subscription.abort();
+      };
+    },
+
+    load: async () =>
+      database.transaction(async (transaction) => {
+        const rows: Record<string, unknown[]> = {};
+        for (const table of TABLES) {
+          rows[getTableName(table)] = await transaction.select().from(table).orderBy(table.id);
+        }
+        return Value.Parse(snapshotSchema, rows);
+      }),
+
+    save: async ({ snapshot, existing }) =>
+      database.transaction(async (transaction) => {
+        for (const table of TABLES) {
+          await saveRows(transaction, { table, rows: rowsOf(snapshot, table), existing });
+        }
+      }),
+  };
+}
+
+export function openPowerSync(): PowerSyncEngine {
+  return createPowerSyncEngine(
+    new PowerSyncDatabase({
+      schema: powerSyncSchema,
+      database: { dbFilename: "sabi.db", vfs: WASQLiteVFS.IDBBatchAtomicVFS },
+    }),
+  );
 }

@@ -1,3 +1,4 @@
+import { toError } from "@sabi/core/errors/explain-error";
 import jsep from "jsep";
 
 export type ProgressionVariables = {
@@ -63,56 +64,109 @@ const FUNCTIONS: ReadonlyMap<string, BinaryOperator> = new Map([
 
 function compileVariable(name: string): Evaluator {
   const variable = VARIABLE_NAMES.find((candidate) => candidate === name);
-  if (!variable) throw new ProgressionError("unknown_name", name);
+  if (!variable) {
+    throw new ProgressionError("unknown_name", name);
+  }
   return (variables) => variables[variable];
 }
 
-function compileCall(call: jsep.CallExpression): Evaluator {
-  const callee = call.callee as jsep.CoreExpression;
-  const name = callee.type === "Identifier" ? callee.name : "";
-  const apply = FUNCTIONS.get(name);
-  if (!apply) throw new ProgressionError("unknown_function", name);
-  const [first, second, ...rest] = call.arguments;
-  if (!first || !second || rest.length > 0) throw new ProgressionError("needs_two_values", name);
+type Operands = [jsep.Expression, jsep.Expression];
+
+function isPair(nodes: readonly jsep.Expression[]): nodes is Operands {
+  return nodes.length === 2;
+}
+
+function compileOperation(apply: BinaryOperator, operands: Operands): Evaluator {
+  const [first, second] = operands;
   const [left, right] = [compileNode(first), compileNode(second)];
   return (variables) => apply(left(variables), right(variables));
 }
 
-function compileBinary(node: jsep.BinaryExpression): Evaluator {
-  const apply = BINARY_OPERATORS.get(node.operator);
-  if (!apply) throw new ProgressionError("unknown_operator", node.operator);
-  const [left, right] = [compileNode(node.left), compileNode(node.right)];
-  return (variables) => apply(left(variables), right(variables));
+function calleeName(call: jsep.CallExpression): string {
+  const callee = call.callee as jsep.CoreExpression;
+  return callee.type === "Identifier" ? callee.name : "";
 }
 
-function compileNode(expression: jsep.Expression): Evaluator {
-  const node = expression as jsep.CoreExpression;
-  switch (node.type) {
-    case "Literal": {
-      const { value } = node;
-      if (typeof value !== "number") throw new ProgressionError("unsupported", node.raw);
-      return () => value;
-    }
-    case "Identifier":
-      return compileVariable(node.name);
-    case "BinaryExpression":
-      return compileBinary(node);
-    case "CallExpression":
-      return compileCall(node);
-    case "ConditionalExpression": {
-      const test = compileNode(node.test);
-      const consequent = compileNode(node.consequent);
-      const alternate = compileNode(node.alternate);
-      return (variables) => (test(variables) === 0 ? alternate(variables) : consequent(variables));
-    }
-    case "UnaryExpression": {
-      if (node.operator !== "-") throw new ProgressionError("unknown_operator", node.operator);
-      const argument = compileNode(node.argument);
-      return (variables) => -argument(variables);
-    }
-    default:
-      throw new ProgressionError("unsupported", node.type);
+function requireFunction(name: string): BinaryOperator {
+  const apply = FUNCTIONS.get(name);
+  if (!apply) {
+    throw new ProgressionError("unknown_function", name);
   }
+  return apply;
+}
+
+function compileCall(call: jsep.CallExpression): Evaluator {
+  const name = calleeName(call);
+  const apply = requireFunction(name);
+  if (!isPair(call.arguments)) {
+    throw new ProgressionError("needs_two_values", name);
+  }
+  return compileOperation(apply, call.arguments);
+}
+
+function compileBinary(node: jsep.BinaryExpression): Evaluator {
+  const apply = BINARY_OPERATORS.get(node.operator);
+  if (!apply) {
+    throw new ProgressionError("unknown_operator", node.operator);
+  }
+  return compileOperation(apply, [node.left, node.right]);
+}
+
+function compileLiteral({ value, raw }: jsep.Literal): Evaluator {
+  if (typeof value !== "number") {
+    throw new ProgressionError("unsupported", raw);
+  }
+  return () => value;
+}
+
+function compileCondition(node: jsep.ConditionalExpression): Evaluator {
+  const test = compileNode(node.test);
+  const consequent = compileNode(node.consequent);
+  const alternate = compileNode(node.alternate);
+  return (variables) => (test(variables) === 0 ? alternate(variables) : consequent(variables));
+}
+
+function compileNegation(node: jsep.UnaryExpression): Evaluator {
+  if (node.operator !== "-") {
+    throw new ProgressionError("unknown_operator", node.operator);
+  }
+  const argument = compileNode(node.argument);
+  return (variables) => -argument(variables);
+}
+
+type NodeOf<Type> = Extract<jsep.CoreExpression, { type: Type }>;
+
+type Compilers = {
+  readonly [Type in jsep.CoreExpression["type"]]?: (node: NodeOf<Type>) => Evaluator;
+};
+
+const COMPILERS: Compilers = {
+  Literal: compileLiteral,
+  Identifier: ({ name }) => compileVariable(name),
+  BinaryExpression: compileBinary,
+  CallExpression: compileCall,
+  ConditionalExpression: compileCondition,
+  UnaryExpression: compileNegation,
+};
+
+const COMPILERS_BY_TYPE = new Map(Object.entries(COMPILERS));
+
+function compileNode(node: jsep.Expression): Evaluator {
+  const compile = COMPILERS_BY_TYPE.get(node.type);
+  if (!compile) {
+    throw new ProgressionError("unsupported", node.type);
+  }
+  return compile(node as never);
+}
+
+function toProblem(error: unknown): ProgressionProblem {
+  return error instanceof ProgressionError
+    ? error.problem
+    : { code: "syntax", detail: toError(error).message };
+}
+
+function isLoad(value: number): boolean {
+  return Number.isFinite(value) && value >= 0;
 }
 
 export function compileProgression(expression: string): CompileProgressionResult {
@@ -122,12 +176,10 @@ export function compileProgression(expression: string): CompileProgressionResult
       ok: true,
       nextLoad: (variables) => {
         const load = Math.round(evaluate(variables) * 100) / 100;
-        return Number.isFinite(load) && load >= 0 ? load : null;
+        return isLoad(load) ? load : null;
       },
     };
   } catch (error) {
-    if (error instanceof ProgressionError) return { ok: false, problem: error.problem };
-    const detail = error instanceof Error ? error.message : String(error);
-    return { ok: false, problem: { code: "syntax", detail } };
+    return { ok: false, problem: toProblem(error) };
   }
 }

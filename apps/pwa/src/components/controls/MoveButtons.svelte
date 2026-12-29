@@ -11,7 +11,6 @@
 </script>
 
 <button
-  type="button"
   class="icon quiet"
   aria-label={copy.shared_move_up_label({ name })}
   disabled={index === 0}
@@ -20,7 +19,6 @@
   ↑
 </button>
 <button
-  type="button"
   class="icon quiet"
   aria-label={copy.shared_move_down_label({ name })}
   disabled={index === count - 1}

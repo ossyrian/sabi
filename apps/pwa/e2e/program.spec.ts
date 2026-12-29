@@ -14,10 +14,11 @@ test("builds a program in the visual editor", async ({ page }) => {
     await page.getByRole("button", { name: copy.picker_create({ name }) }).click();
   }
   await page.getByRole("button", { name: copy.picker_add_superset }).click();
-  await page.getByLabel(copy.program_sets_label({ name: "Squat + Leg Curl" })).fill("5");
-  await page.getByLabel(copy.program_reps_from_label({ name: "Squat" })).fill("20");
-  await page.getByLabel(copy.program_reps_from_label({ name: "Squat" })).blur();
-  await expect(page.getByLabel(copy.program_reps_to_label({ name: "Squat" }))).toHaveValue("20");
+  await page.getByLabel(copy.program_sets, { exact: true }).fill("5");
+  const squat = page.getByRole("group", { name: "Squat", exact: true });
+  await squat.getByLabel(copy.program_reps_from).fill("20");
+  await squat.getByLabel(copy.program_reps_from).blur();
+  await expect(squat.getByLabel(copy.program_reps_to)).toHaveValue("20");
 
   await page.getByRole("button", { name: copy.program_yaml }).click();
   const yaml = page.getByRole("textbox", { name: copy.program_yaml_label });
@@ -53,13 +54,13 @@ test("edits to an exercise do not undo each other", async ({ page }) => {
   await dip.evaluate(
     (editor, names) => {
       const choose = (name: string, value: string): void => {
-        const label = [...editor.querySelectorAll("label")].find((item) =>
-          item.textContent.includes(name),
-        );
-        const select = label?.querySelector("select");
-        if (!select) throw new Error(`no choice for ${name}`);
-        select.value = value;
-        select.dispatchEvent(new Event("change", { bubbles: true }));
+        const selects = [...editor.querySelectorAll("label")]
+          .filter((label) => label.textContent.includes(name))
+          .flatMap((label) => [...label.querySelectorAll("select")]);
+        for (const select of selects) {
+          select.value = value;
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        }
       };
       choose(names.first, "primary");
       choose(names.second, "secondary");

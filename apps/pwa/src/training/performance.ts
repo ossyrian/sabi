@@ -1,6 +1,8 @@
-import type { Prescription, Progression, SetEntry } from "@sabi/core";
+import type { Prescription } from "@sabi/core/types/program";
+import type { Progression } from "@sabi/core/types/progression";
+import type { SetEntry } from "@sabi/core/types/workout-set";
 
-import { compileProgression } from "./progression.ts";
+import { compileProgression, type LoadCalculator } from "./progression.ts";
 
 export type Performance = { readonly load: number; readonly reps: number };
 
@@ -11,7 +13,9 @@ export function performanceKey(exerciseId: string, variantId: string | null): st
 export function summarizePerformance(
   entries: readonly Pick<SetEntry, "load" | "reps">[],
 ): Performance | null {
-  if (entries.length === 0) return null;
+  if (entries.length === 0) {
+    return null;
+  }
   const heaviest = Math.max(...entries.map((entry) => entry.load ?? 0));
   const reps = entries
     .filter((entry) => (entry.load ?? 0) === heaviest)
@@ -25,15 +29,34 @@ export type SuggestLoadParams = {
   readonly progressions: readonly Progression[];
 };
 
-export function suggestLoad(params: SuggestLoadParams): number | null {
-  const { prescription, performance, progressions } = params;
-  if (!performance || (prescription.load === null && performance.load === 0)) {
-    return prescription.load;
-  }
-  const progression = progressions.find(({ id }) => id === prescription.progression_id);
-  if (!progression) return performance.load;
-  const compiled = compileProgression(progression.expression);
-  if (!compiled.ok) return performance.load;
+function findCalculators(params: SuggestLoadParams): LoadCalculator[] {
+  const { prescription, progressions } = params;
+  return progressions
+    .filter(({ id }) => id === prescription.progression_id)
+    .map(({ expression }) => compileProgression(expression))
+    .flatMap((compiled) => (compiled.ok ? [compiled.nextLoad] : []));
+}
+
+type AdvanceLoadParams = SuggestLoadParams & { readonly performance: Performance };
+
+function advanceLoad(params: AdvanceLoadParams): number {
+  const { prescription, performance } = params;
   const { min, max } = prescription.reps;
-  return compiled.nextLoad({ ...performance, reps_min: min, reps_max: max }) ?? performance.load;
+  const [load] = findCalculators(params).map((nextLoad) =>
+    nextLoad({ ...performance, reps_min: min, reps_max: max }),
+  );
+  return load ?? performance.load;
+}
+
+function isUnloaded(prescription: Prescription, performance: Performance): boolean {
+  return prescription.load === null && performance.load === 0;
+}
+
+function continueLoad(params: AdvanceLoadParams): number | null {
+  return isUnloaded(params.prescription, params.performance) ? null : advanceLoad(params);
+}
+
+export function suggestLoad(params: SuggestLoadParams): number | null {
+  const { prescription, performance } = params;
+  return performance ? continueLoad({ ...params, performance }) : prescription.load;
 }

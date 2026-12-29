@@ -1,25 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkoutSet } from "@sabi/core";
+import { doubleProgression, upper, upperLower } from "@sabi/core/fixture";
 
-import { startUpper } from "../start-upper.ts";
-
-function firstLoads(sets: readonly WorkoutSet[]): (number | null)[] {
-  return sets.slice(0, 3).map((set) => set.entries[0].load);
-}
+import { performanceKey } from "../../src/training/performance.ts";
+import { startSession } from "../../src/training/start-session.ts";
 
 describe("startSession", () => {
-  it("creates every planned set, single or multi by its number of exercises", () => {
-    const { sets } = startUpper(null);
-    expect(sets.map((set) => set.type)).toEqual(["single", "single", "single", "multi", "multi"]);
-    expect(sets.every((set) => set.completed_at === null)).toBe(true);
-  });
-
   it.each([
-    { name: "uses the planned load the first time", reps: null, expected: 60 },
-    { name: "advances after the target was reached", reps: 8, expected: 62.5 },
-    { name: "holds after the target was missed", reps: 7, expected: 60 },
-  ])("$name", ({ reps, expected }) => {
-    expect(firstLoads(startUpper(reps).sets)).toEqual([expected, expected, expected]);
+    { name: "uses the planned load the first time", performed: [], expected: 60 },
+    { name: "advances after the target was reached", performed: [8], expected: 62.5 },
+    { name: "holds after the target was missed", performed: [7], expected: 60 },
+  ])("$name", ({ performed, expected }) => {
+    const { sets } = startSession({
+      program: upperLower,
+      planned: upper,
+      performances: new Map(
+        performed.map((reps) => [performanceKey("bench", "bench-barbell"), { load: 60, reps }]),
+      ),
+      progressions: [doubleProgression],
+      newId: () => "new",
+      startedAt: "2026-01-05T09:00:00.000Z",
+    });
+    expect(sets.map(({ type, entries }) => [type, entries[0].load])).toEqual([
+      ["single", expected],
+      ["single", expected],
+      ["single", expected],
+      ["multi", null],
+      ["multi", null],
+    ]);
   });
 });

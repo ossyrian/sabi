@@ -1,4 +1,7 @@
-import type { PlannedSession, Program, Progression, Session, WorkoutSet } from "@sabi/core";
+import type { PlannedSession, Program } from "@sabi/core/types/program";
+import type { Progression } from "@sabi/core/types/progression";
+import type { Session } from "@sabi/core/types/session";
+import type { WorkoutSet } from "@sabi/core/types/workout-set";
 
 import type { IdGenerator } from "./id-generator.ts";
 import { performanceKey, suggestLoad, type Performance } from "./performance.ts";

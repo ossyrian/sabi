@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as copy from "../copy.generated.ts";
-  import type { Block, Session } from "@sabi/core";
+  import type { Block } from "@sabi/core/types/program";
+  import type { Session } from "@sabi/core/types/session";
   import { blockSets, loggedSets } from "../training/sets.ts";
   import { currentBlockId } from "../state/current-block.ts";
   import { moveItem } from "../training/blocks.ts";
@@ -48,10 +49,18 @@
     return `${loggedSets(own).length}/${own.length}`;
   }
 
+  function startRest(pendingCount: number, seconds: number): void {
+    if ([pendingCount, seconds].every((value) => value > 0)) {
+      restTimer.start(seconds);
+    }
+  }
+
   function rest(block: Block, setId: string): void {
-    const pending = sets.filter((set) => set.completed_at === null && set.id !== setId);
-    if (!pending.some((set) => set.block_id === block.id)) pickedId = null;
-    if (pending.length > 0 && block.rest_seconds > 0) restTimer.start(block.rest_seconds);
+    const pending = sets
+      .filter((set) => set.completed_at === null)
+      .filter((set) => set.id !== setId);
+    pickedId = pending.some((set) => set.block_id === block.id) ? pickedId : null;
+    startRest(pending.length, block.rest_seconds);
   }
 
   async function add(choices: readonly ExerciseChoice[]): Promise<void> {
@@ -59,10 +68,12 @@
     pickedId = block.id;
   }
 
-  async function swap(index: number, choices: readonly ExerciseChoice[]): Promise<void> {
+  type SwapParams = { block: Block; index: number; choices: readonly ExerciseChoice[] };
+
+  async function swap({ block, index, choices }: SwapParams): Promise<void> {
     const [choice] = choices;
-    if (current && choice) {
-      await substitute({ sessionId: session.id, block: current, index, choice });
+    if (choice) {
+      await substitute({ sessionId: session.id, block, index, choice });
     }
   }
 
@@ -84,7 +95,7 @@
 </script>
 
 <main class="page">
-  <header class="row spread">
+  <header class="row">
     <div class="grow">
       <h1>{session.name}</h1>
       <p class="muted numeric" role="timer" aria-label={copy.workout_time_label}>
@@ -117,13 +128,14 @@
     <section class="card" aria-label={copy.workout_current_label}>
       {#if blockKind(current)}<p class="muted">{blockKind(current)}</p>{/if}
       {#each current.exercises as exercise, index (index)}
-        <div class="row spread">
-          <h2 class="grow">{exerciseLabel(exercise)}</h2>
+        {@const name = exerciseLabel(exercise)}
+        <div class="row">
+          <h2 class="grow">{name}</h2>
           <ExercisePicker
-            title={copy.workout_substitute_label({ name: exerciseLabel(exercise) })}
-            label={copy.workout_substitute_label({ name: exerciseLabel(exercise) })}
+            title={copy.workout_substitute_label({ name })}
+            label={copy.workout_substitute_label({ name })}
             class="quiet"
-            onpick={(choices) => swap(index, choices)}
+            onpick={(choices) => swap({ block: current, index, choices })}
           >
             {copy.workout_substitute}
           </ExercisePicker>
@@ -137,7 +149,7 @@
           <SetRow {set} block={current} number={index + 1} onlogged={() => rest(current, set.id)} />
         {/each}
       </ol>
-      <button type="button" onclick={() => appendSet(session, current)}>{copy.workout_add_set}</button>
+      <button onclick={() => appendSet(session.id, current)}>{copy.workout_add_set}</button>
     </section>
   {:else}
     <p class="muted">{copy.workout_empty}</p>
@@ -150,7 +162,6 @@
         {@const title = blockTitle(block)}
         <li class={["scheduled", { current: block.id === currentId }]}>
           <button
-            type="button"
             class="quiet select"
             aria-current={block.id === currentId ? "step" : undefined}
             onclick={() => (pickedId = block.id)}

@@ -1,6 +1,6 @@
 import { parse } from "yaml";
-import { readAs } from "@sabi/core";
 import Type from "typebox";
+import { Value } from "typebox/value";
 
 const PLACEHOLDER = /(?<!\$)\{(\w+)\}/g;
 
@@ -13,12 +13,14 @@ const copySchema = Type.Record(
 export type Copy = ReadonlyMap<string, string>;
 
 export function readCopy(yaml: string): Copy {
-  return new Map(Object.entries(readAs(copySchema, parse(yaml))));
+  return new Map(Object.entries(Value.Parse(copySchema, parse(yaml))));
 }
 
 function compileText(key: string, text: string): string {
   const names = new Set([...text.matchAll(PLACEHOLDER)].map(([, name]) => name));
-  if (names.size === 0) return `export const ${key} = ${JSON.stringify(text)};\n`;
+  if (names.size === 0) {
+    return `export const ${key} = ${JSON.stringify(text)};\n`;
+  }
   const fields = [...names].map((name) => `readonly ${name}: string | number`).join("; ");
   const template = text
     .replaceAll(/[\\`]|\$(?=\{)/g, "\\$&")

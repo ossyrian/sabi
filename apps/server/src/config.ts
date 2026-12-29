@@ -1,5 +1,5 @@
-import { describeMismatch } from "@sabi/core";
-import Type from "typebox";
+import { explainError } from "@sabi/core/errors/explain-error";
+import Type, { type Static } from "typebox";
 import { Value } from "typebox/value";
 
 const environmentSchema = Type.Object({
@@ -20,14 +20,16 @@ export type Config = {
   readonly webRoot: string | null;
 };
 
-export function loadConfig(environment: Readonly<Record<string, string | undefined>>): Config {
-  const values = Value.Convert(
-    environmentSchema,
-    Value.Default(environmentSchema, { ...environment }),
-  );
-  if (!Value.Check(environmentSchema, values)) {
-    throw new Error(`invalid configuration: ${describeMismatch(environmentSchema, values)}`);
+function readEnvironment(environment: unknown): Static<typeof environmentSchema> {
+  try {
+    return Value.Decode(environmentSchema, environment);
+  } catch (error) {
+    throw new Error(`invalid configuration: ${explainError(error)}`, { cause: error });
   }
+}
+
+export function loadConfig(environment: Readonly<Record<string, string | undefined>>): Config {
+  const values = readEnvironment({ ...environment });
   return {
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,

@@ -2,6 +2,3 @@ ruleDirs:
   - .ast-grep/rules
 testConfigs:
   - testDir: .ast-grep/tests
-languageGlobs:
-  html:
-    - "*.svelte"

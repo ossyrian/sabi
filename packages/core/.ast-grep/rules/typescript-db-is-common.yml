@@ -1,0 +1,18 @@
+id: typescript-db-is-common
+language: typescript
+severity: error
+message: >-
+  A module directly in db/ is shared by every engine. It must not know one
+  engine, a driver or how io/ encodes a row. Move the code that needs this
+  import to db/engines/<name>/.
+rule:
+  kind: string
+  regex: ^.(\./engines/|(\.\./)+io/|pg.$|drizzle-orm|@powersync/)
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "src/db/**"
+ignores:
+  - "src/db/engines/**"

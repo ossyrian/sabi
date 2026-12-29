@@ -1,15 +1,9 @@
-import type {
-  Block,
-  Exercise,
-  ExerciseDocument,
-  ExercisePosition,
-  PlannedSession,
-  Prescription,
-  Program,
-  ProgramDocument,
-  Progression,
-} from "@sabi/core";
+import type { Exercise } from "@sabi/core/types/exercise";
+import type { Block, PlannedSession, Prescription, Program } from "@sabi/core/types/program";
+import type { Progression } from "@sabi/core/types/progression";
 
+import type { ExerciseDocument, ProgramDocument } from "../program-yaml/document.ts";
+import type { ExercisePosition } from "../program-yaml/problems.ts";
 import type { IdGenerator } from "./id-generator.ts";
 
 export type Library = {
@@ -17,16 +11,24 @@ export type Library = {
   readonly progressions: readonly Progression[];
 };
 
+type Named = { readonly id: string; readonly name: string };
+
+function nameOf(items: readonly Named[], id: string | null): string | null {
+  const item = items.find((candidate) => candidate.id === id);
+  return item ? item.name : null;
+}
+
 function nameExercise(prescription: Prescription, library: Library): ExerciseDocument {
-  const exercise = library.exercises.find(({ id }) => id === prescription.exercise_id);
-  const variant = exercise?.variants.find(({ id }) => id === prescription.variant_id);
-  const progression = library.progressions.find(({ id }) => id === prescription.progression_id);
+  const { exercise_id: exerciseId, variant_id: variantId, reps, load } = prescription;
+  const variants = library.exercises
+    .filter(({ id }) => id === exerciseId)
+    .flatMap((exercise) => exercise.variants);
   return {
-    exercise: exercise?.name ?? prescription.exercise_id,
-    variant: variant?.name ?? null,
-    reps: prescription.reps,
-    load: prescription.load,
-    progression: progression?.name ?? null,
+    exercise: nameOf(library.exercises, exerciseId) ?? exerciseId,
+    variant: nameOf(variants, variantId),
+    reps,
+    load,
+    progression: nameOf(library.progressions, prescription.progression_id),
   };
 }
 
@@ -56,7 +58,10 @@ type NameResolverParams = {
   readonly createdAt: string;
 };
 
+export type UnknownProgression = { readonly name: string; readonly position: ExercisePosition };
+
 class NameResolver {
+  readonly unknownProgressions: UnknownProgression[] = [];
   readonly #exercises: Exercise[];
   readonly #progressions: readonly Progression[];
   readonly #changedIds = new Set<string>();
@@ -85,13 +90,20 @@ class NameResolver {
     };
   }
 
-  findProgression(name: string): string | null {
-    return this.#progressions.find(matchesName(name))?.id ?? null;
+  resolveProgression({ name, position }: UnknownProgression): string | null {
+    const progression = this.#progressions.find(matchesName(name));
+    if (!progression) {
+      this.unknownProgressions.push({ name, position });
+      return null;
+    }
+    return progression.id;
   }
 
   #findOrCreateExercise(name: string): Exercise {
     const existing = this.#exercises.find(matchesName(name));
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
     const exercise: Exercise = {
       id: this.#newId(),
       name,
@@ -108,7 +120,9 @@ class NameResolver {
 
   #findOrCreateVariant(exercise: Exercise, name: string): string {
     const existing = exercise.variants.find(matchesName(name));
-    if (existing) return existing.id;
+    if (existing) {
+      return existing.id;
+    }
     const variant = { id: this.#newId(), name };
     const index = this.#exercises.indexOf(exercise);
     this.#exercises[index] = { ...exercise, variants: [...exercise.variants, variant] };
@@ -116,8 +130,6 @@ class NameResolver {
     return variant.id;
   }
 }
-
-export type UnknownProgression = { readonly name: string; readonly position: ExercisePosition };
 
 export type ResolveProgramParams = {
   readonly document: ProgramDocument;
@@ -135,34 +147,33 @@ export type ResolveProgramResult =
     }
   | { readonly ok: false; readonly unknownProgressions: readonly UnknownProgression[] };
 
+function keepId(previous: { readonly id: string } | undefined, newId: IdGenerator): string {
+  return previous ? previous.id : newId();
+}
+
 export function resolveProgram(params: ResolveProgramParams): ResolveProgramResult {
   const { document, library, program, newId, createdAt } = params;
   const names = new NameResolver({ library, newId, createdAt });
-  const unknownProgressions: UnknownProgression[] = [];
 
   const sessions = document.sessions.map((session, sessionIndex): PlannedSession => {
-    const previous = program.sessions.find(matchesName(session.name));
+    const previous = program.sessions.filter(matchesName(session.name)).slice(0, 1);
+    const previousBlocks = previous.flatMap(({ blocks }) => blocks);
     const blocks = session.blocks.map((block, blockIndex): Block => {
       const exercises = block.exercises.map((line, exerciseIndex): Prescription => {
-        const progressionId = line.progression ? names.findProgression(line.progression) : null;
-        if (line.progression && !progressionId) {
-          const position = { session: sessionIndex, block: blockIndex, exercise: exerciseIndex };
-          unknownProgressions.push({ name: line.progression, position });
-        }
-        const { reps, load } = line;
+        const position = { session: sessionIndex, block: blockIndex, exercise: exerciseIndex };
+        const { reps, load, progression } = line;
+        const progressionId =
+          progression === null ? null : names.resolveProgression({ name: progression, position });
         return { ...names.resolve(line), reps, load, progression_id: progressionId };
       });
-      const { sets, rest_seconds } = block;
-      return { id: previous?.blocks[blockIndex]?.id ?? newId(), sets, rest_seconds, exercises };
+      return { ...block, id: keepId(previousBlocks[blockIndex], newId), exercises };
     });
-    return { id: previous?.id ?? newId(), name: session.name, blocks };
+    return { id: keepId(previous[0], newId), name: session.name, blocks };
   });
 
-  if (unknownProgressions.length > 0) return { ok: false, unknownProgressions };
+  const { unknownProgressions, changedExercises } = names;
   const { name, notes } = document;
-  return {
-    ok: true,
-    program: { ...program, name, notes, sessions },
-    changedExercises: names.changedExercises,
-  };
+  return unknownProgressions.length > 0
+    ? { ok: false, unknownProgressions }
+    : { ok: true, program: { ...program, name, notes, sessions }, changedExercises };
 }

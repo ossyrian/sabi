@@ -11,28 +11,28 @@ const setEntrySchema = Type.Object({
 
 export type SetEntry = Static<typeof setEntrySchema>;
 
-const setColumns = {
+const sharedColumns = Type.Object({
   id,
   session_id: id,
   block_id: id,
   position: Type.Integer({ minimum: 0 }),
   completed_at: optionalTimestamp,
-};
+});
 
 export const setColumnsSchema = Type.Object({
-  ...setColumns,
+  ...sharedColumns.properties,
   type: Type.Union([Type.Literal("single"), Type.Literal("multi")]),
   entries: Type.Array(setEntrySchema, { minItems: 1 }),
 });
 
 export const workoutSetSchema = Type.Union([
   Type.Object({
-    ...setColumns,
+    ...sharedColumns.properties,
     type: Type.Literal("single"),
-    entries: Type.Tuple([setEntrySchema]),
+    entries: Type.Unsafe<[SetEntry]>(Type.Array(setEntrySchema, { minItems: 1, maxItems: 1 })),
   }),
   Type.Object({
-    ...setColumns,
+    ...sharedColumns.properties,
     type: Type.Literal("multi"),
     entries: Type.Unsafe<[SetEntry, SetEntry, ...SetEntry[]]>(
       Type.Array(setEntrySchema, { minItems: 2 }),

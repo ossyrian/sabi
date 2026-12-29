@@ -1,11 +1,10 @@
 <script lang="ts">
   import * as copy from "../../copy.generated.ts";
-  import type { Block, Prescription, RepRange } from "@sabi/core";
+  import type { Block, Prescription } from "@sabi/core/types/program";
   import { createBlock } from "../../training/blocks.ts";
 
   import { library } from "../../db/library.ts";
   import { exerciseLabel } from "../../wording/labels.ts";
-  
   import ExercisePicker, { type ExerciseChoice } from "../controls/ExercisePicker.svelte";
   import MoveButtons from "../controls/MoveButtons.svelte";
   import NumberField from "../controls/NumberField.svelte";
@@ -21,12 +20,13 @@
 
   const { block, index, count, onchange, onmove, onremove }: Props = $props();
 
-  const numberedKind = $derived.by(() => {
-    const number = index + 1;
-    if (block.exercises.length === 1) return copy.program_exercise_number({ number });
-    if (block.exercises.length === 2) return copy.program_superset_number({ number });
-    return copy.program_circuit_number({ number });
-  });
+  const NUMBERED_KINDS = [copy.program_exercise_number, copy.program_superset_number];
+
+  const numberedKind = $derived(
+    (NUMBERED_KINDS[block.exercises.length - 1] ?? copy.program_circuit_number)({
+      number: index + 1,
+    }),
+  );
   const title = $derived(
     block.exercises.map((exercise) => exerciseLabel(exercise)).join(" + "),
   );
@@ -38,10 +38,6 @@
         position === at ? { ...exercise, ...changes } : exercise,
       ),
     }));
-  }
-
-  async function changeReps(at: number, reps: RepRange): Promise<void> {
-    await changeExercise(at, { reps });
   }
 
   async function addExercises(choices: readonly ExerciseChoice[]): Promise<void> {
@@ -63,7 +59,7 @@
 </script>
 
 <li class="block stack">
-  <div class="row spread">
+  <div class="row">
     <span class="grow muted">{numberedKind}</span>
     <MoveButtons name={title} {index} {count} {onmove} />
   </div>
@@ -71,7 +67,7 @@
   {#each block.exercises as exercise, at (at)}
     {@const name = exerciseLabel(exercise)}
     <div class="stack">
-      <div class="row spread">
+      <div class="row">
         <ExercisePicker
           title={copy.program_replace_label({ name })}
           label={copy.program_replace_label({ name })}
@@ -83,7 +79,6 @@
           {name}
         </ExercisePicker>
         <button
-          type="button"
           class="icon quiet"
           aria-label={copy.shared_remove_label({ name })}
           onclick={() => removeExercise(at)}
@@ -91,35 +86,32 @@
           ✕
         </button>
       </div>
-      <div class="fields">
+      <div class="fields" role="group" aria-label={name}>
         <label>
           {copy.program_reps_from}
           <NumberField
-            label={copy.program_reps_from_label({ name })}
             value={exercise.reps.min}
             isWhole
             isRequired
             onchange={async (min) => {
-              if (min) await changeReps(at, { min, max: Math.max(min, exercise.reps.max) });
+              if (min) await changeExercise(at, { reps: { min, max: Math.max(min, exercise.reps.max) } });
             }}
           />
         </label>
         <label>
           {copy.program_reps_to}
           <NumberField
-            label={copy.program_reps_to_label({ name })}
             value={exercise.reps.max}
             isWhole
             isRequired
             onchange={async (max) => {
-              if (max) await changeReps(at, { min: Math.min(max, exercise.reps.min), max });
+              if (max) await changeExercise(at, { reps: { min: Math.min(max, exercise.reps.min), max } });
             }}
           />
         </label>
         <label>
           {copy.program_first_load}
           <NumberField
-            label={copy.program_first_load_label({ name })}
             value={exercise.load}
             placeholder="–"
             onchange={(load) => changeExercise(at, { load })}
@@ -142,11 +134,10 @@
     </div>
   {/each}
 
-  <div class="rounds">
+  <div class="fields" role="group" aria-label={title}>
     <label>
       {copy.program_sets}
       <NumberField
-        label={copy.program_sets_label({ name: title })}
         value={block.sets}
         isWhole
         isRequired
@@ -158,7 +149,6 @@
     <label>
       {copy.program_rest}
       <NumberField
-        label={copy.program_rest_label({ name: title })}
         value={block.rest_seconds}
         isWhole
         isRequired
@@ -182,8 +172,7 @@
     text-align: start;
   }
 
-  .fields,
-  .rounds {
+  .fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
     align-items: end;

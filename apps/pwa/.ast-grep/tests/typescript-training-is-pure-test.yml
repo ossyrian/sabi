@@ -1,0 +1,5 @@
+id: typescript-training-is-pure
+valid:
+  - 'import type { Block } from "@sabi/core/types/program";'
+invalid:
+  - 'import { engine } from "../db/connection.ts";'

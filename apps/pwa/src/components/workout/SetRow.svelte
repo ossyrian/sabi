@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as copy from "../../copy.generated.ts";
-  import type { Block, WorkoutSet } from "@sabi/core";
+  import type { Block } from "@sabi/core/types/program";
+  import type { WorkoutSet } from "@sabi/core/types/workout-set";
 
   import { exerciseLabel } from "../../wording/labels.ts";
   import { enterValue, logSet, reopenSet } from "../../db/workouts.ts";
@@ -30,7 +31,7 @@
       {@const name = exerciseLabel(entry)}
       {@const target = block.exercises[index]?.reps}
       <div class="entry">
-        {#if set.type === "multi"}<span class="name muted">{exerciseLabel(entry)}</span>{/if}
+        {#if set.type === "multi"}<span class="name muted">{name}</span>{/if}
         <NumberField
           label={copy.workout_load_label({ name, number })}
           value={entry.load}
@@ -48,7 +49,6 @@
     {/each}
   </div>
   <button
-    type="button"
     class="check"
     aria-pressed={isLogged}
     aria-label={copy.workout_done_label({ number })}

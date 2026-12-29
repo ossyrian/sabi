@@ -1,13 +1,9 @@
 <script lang="ts">
   import * as copy from "../copy.generated.ts";
-  import {
-    snapshotSize,
-    loadSnapshot,
-    saveSnapshot,
-    SNAPSHOT_FORMAT_DETAILS,
-    unmarshalSnapshot,
-    type SnapshotFormat,
-  } from "@sabi/core";
+  import { explainError } from "@sabi/core/errors/explain-error";
+  import { SNAPSHOT_FORMAT_DETAILS, readSnapshotFile, type SnapshotFormat } from "@sabi/core/snapshot/formats";
+  import type { Snapshot } from "@sabi/core/types/snapshot";
+  import { Value } from "typebox/value";
 
   import RejectedWrites from "../components/sync/RejectedWrites.svelte";
   import { engine } from "../db/connection.ts";
@@ -22,20 +18,18 @@
   let importError = $state<string | null>(null);
 
   const syncError = $derived(sync.state.error);
-  const syncLabel = $derived.by(() => {
-    if (syncError) {
-      const detail = sync.problem ? serverProblemText(sync.problem) : syncError.message;
-      return copy.data_sync_problem({ detail });
-    }
-    if (sync.state.isConnected) {
-      return sync.state.isTransferring ? copy.data_syncing : copy.data_synced;
-    }
-    return copy.data_unreachable;
-  });
+  const transferLabel = $derived(sync.state.isTransferring ? copy.data_syncing : copy.data_synced);
+  const connectionLabel = $derived(sync.state.isConnected ? transferLabel : copy.data_unreachable);
+  const syncLabel = $derived(syncError ? syncProblemLabel(syncError) : connectionLabel);
+
+  function syncProblemLabel(error: Error): string {
+    const detail = sync.problem ? serverProblemText(sync.problem) : error.message;
+    return copy.data_sync_problem({ detail });
+  }
 
   async function exportSnapshot(format: SnapshotFormat): Promise<void> {
     const { codec, mediaType, fileExtension } = SNAPSHOT_FORMAT_DETAILS[format];
-    const file = new Uint8Array(codec.marshal(await loadSnapshot(engine)));
+    const file = new Uint8Array(Value.Encode(codec, await engine.load()));
     const href = URL.createObjectURL(new Blob([file], { type: mediaType }));
     const link = document.createElement("a");
     link.href = href;
@@ -44,28 +38,37 @@
     URL.revokeObjectURL(href);
   }
 
-  async function importSnapshot(input: HTMLInputElement): Promise<void> {
-    const [file] = input.files ?? [];
-    if (!file) return;
-    importMessage = null;
-    importError = null;
-    const parsed = unmarshalSnapshot(new Uint8Array(await file.arrayBuffer()));
-    input.value = "";
-    if (!parsed.ok) {
-      importError = copy.data_import_unreadable({
-        detail: parsed.problems.map((item) => item.detail).join("; "),
-      });
-      return;
-    }
+  function readImport(content: Uint8Array): Snapshot | null {
     try {
-      await saveSnapshot({ engine, snapshot: parsed.value, existing: "replace" });
-      importMessage = copy.data_imported({
-        count: snapshotSize(parsed.value),
-        file: file.name,
-      });
+      return readSnapshotFile(content);
+    } catch (error) {
+      importError = copy.data_import_unreadable({ detail: explainError(error) });
+      return null;
+    }
+  }
+
+  async function storeImport(snapshot: Snapshot, file: string): Promise<void> {
+    try {
+      await engine.save({ snapshot, existing: "replace" });
+      importMessage = copy.data_imported({ count: Object.values(snapshot).flat().length, file });
     } catch (error) {
       importError = copy.data_import_failed({ detail: errorText(error) });
     }
+  }
+
+  async function importFile(file: File): Promise<void> {
+    importMessage = null;
+    importError = null;
+    const snapshot = readImport(new Uint8Array(await file.arrayBuffer()));
+    if (snapshot) {
+      await storeImport(snapshot, file.name);
+    }
+  }
+
+  async function importChosen(input: HTMLInputElement): Promise<void> {
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    await Promise.all(files.map(importFile));
   }
 
   async function connect(event: SubmitEvent): Promise<void> {
@@ -90,13 +93,11 @@
       <div class="card">
         <p>{sync.serverUrl}</p>
         <p class={syncError ? "error" : "muted"} role="status">{syncLabel}</p>
-        <button type="button" onclick={disconnectFromServer}>{copy.data_disconnect}</button>
+        <button onclick={disconnectFromServer}>{copy.data_disconnect}</button>
       </div>
       <p class="muted">{copy.data_disconnect_help}</p>
     {:else}
-      <p class="muted">
-        {copy.data_sync_off}
-      </p>
+      <p class="muted">{copy.data_sync_off}</p>
       <form class="card" onsubmit={connect}>
         <label>
           {copy.data_server_address}
@@ -118,14 +119,12 @@
 
   <section class="stack">
     <h1>{copy.data_archive_title}</h1>
-    <p class="muted">
-      {copy.data_export_help}
-    </p>
+    <p class="muted">{copy.data_export_help}</p>
     <div class="row">
-      <button type="button" class="grow" onclick={() => exportSnapshot("jsonl")}>
+      <button class="grow" onclick={() => exportSnapshot("jsonl")}>
         {copy.data_export_jsonl}
       </button>
-      <button type="button" class="grow" onclick={() => exportSnapshot("csv")}>
+      <button class="grow" onclick={() => exportSnapshot("csv")}>
         {copy.data_export_csv}
       </button>
     </div>
@@ -134,7 +133,7 @@
       <input
         type="file"
         accept=".jsonl,.zip"
-        onchange={(event) => importSnapshot(event.currentTarget)}
+        onchange={(event) => importChosen(event.currentTarget)}
       />
     </label>
     <p class="muted">{copy.data_import_help}</p>

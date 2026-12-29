@@ -6,11 +6,13 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "rules": "ast-grep test --skip-snapshot-tests && ast-grep scan"
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
     "@sabi/core": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.6",
     "jose": "^6.3.1",
     "typebox": "^1.4.12"

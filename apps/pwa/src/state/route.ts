@@ -15,11 +15,16 @@ const subscribe = createSubscriber((update) => {
   };
 });
 
+const PLAIN_PAGES = ["workout", "library", "data"] as const;
+const DETAIL_PAGES = ["program", "history"] as const;
+
 function parseRoute(hash: string): Route {
-  const [page, id] = hash.replace(/^#\/?/, "").split("/");
-  if (page === "workout" || page === "library" || page === "data") return { page };
-  if ((page === "program" || page === "history") && id) return { page, id };
-  return { page: "home" };
+  const [name, ...ids] = hash.replace(/^#\/?/, "").split("/");
+  const [route = { page: "home" }] = [
+    ...PLAIN_PAGES.map((page) => ({ page })),
+    ...ids.filter(Boolean).flatMap((id) => DETAIL_PAGES.map((page) => ({ page, id }))),
+  ].filter(({ page }) => page === name);
+  return route;
 }
 
 export const router = {
@@ -29,9 +34,12 @@ export const router = {
   },
 };
 
+function routePath(route: Route): string {
+  return "id" in route ? `${route.page}/${route.id}` : route.page;
+}
+
 export function routeHref(route: Route): string {
-  if (route.page === "home") return "#/";
-  return "id" in route ? `#/${route.page}/${route.id}` : `#/${route.page}`;
+  return route.page === "home" ? "#/" : `#/${routePath(route)}`;
 }
 
 export function goTo(route: Route): void {

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { Prescription } from "@sabi/core";
+  import type { Prescription } from "@sabi/core/types/program";
 
   export type ExerciseChoice = Pick<Prescription, "exercise_id" | "variant_id">;
 </script>
@@ -64,14 +64,17 @@
     await props.onpick(result);
   }
 
+  function toggle(choice: ExerciseChoice): readonly ExerciseChoice[] {
+    const others = picked.filter((item) => !isSame(item, choice));
+    return others.length === picked.length ? [...picked, choice] : others;
+  }
+
   async function choose(choice: ExerciseChoice): Promise<void> {
-    if (!props.isMultiple) {
-      await finish([choice]);
+    if (props.isMultiple) {
+      picked = toggle(choice);
       return;
     }
-    picked = picked.some((item) => isSame(item, choice))
-      ? picked.filter((item) => !isSame(item, choice))
-      : [...picked, choice];
+    await finish([choice]);
   }
 
   async function create(): Promise<void> {
@@ -82,15 +85,15 @@
   }
 </script>
 
-<button type="button" class={props.class} aria-label={props.label} onclick={open}>
+<button class={props.class} aria-label={props.label} onclick={open}>
   {@render props.children()}
 </button>
 
 <dialog bind:this={dialog} aria-labelledby={titleId} closedby="any">
   <div class="stack">
-    <div class="row spread">
+    <div class="row">
       <h2 id={titleId} class="grow">{props.title}</h2>
-      <button type="button" class="quiet" onclick={() => dialog.close()}>{copy.shared_close}</button>
+      <button class="quiet" onclick={() => dialog.close()}>{copy.shared_close}</button>
     </div>
     <input
       type="search"
@@ -98,12 +101,11 @@
       placeholder={copy.picker_search}
       bind:value={search}
     />
-    <ul class="choices">
+    <ul class="stack choices">
       {#each matches as choice (`${choice.exercise_id}/${choice.variant_id}`)}
         {@const order = picked.findIndex((item) => isSame(item, choice)) + 1}
         <li>
           <button
-            type="button"
             class={["choice", { picked: order > 0 }]}
             aria-pressed={props.isMultiple ? order > 0 : undefined}
             onclick={() => choose(choice)}
@@ -115,13 +117,12 @@
       {/each}
     </ul>
     {#if canCreate}
-      <button type="button" onclick={create}>{copy.picker_create({ name: newName })}</button>
+      <button onclick={create}>{copy.picker_create({ name: newName })}</button>
     {:else if matches.length === 0}
       <p class="muted">{copy.picker_empty}</p>
     {/if}
     {#if props.isMultiple}
       <button
-        type="button"
         class="primary"
         disabled={picked.length === 0}
         onclick={() => finish(picked)}
@@ -134,7 +135,6 @@
 
 <style>
   .choices {
-    display: grid;
     gap: 0.25rem;
     max-height: 45dvh;
     overflow-y: auto;

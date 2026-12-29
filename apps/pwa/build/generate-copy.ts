@@ -12,4 +12,6 @@ export function generateCopy(): Copy {
   return copy;
 }
 
-if (import.meta.main) generateCopy();
+if (import.meta.main) {
+  generateCopy();
+}

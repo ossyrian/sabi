@@ -1,14 +1,11 @@
-import {
-  MUSCLE_GROUP_PRESET_IDS,
-  type MuscleGroup,
-  type MuscleGroupPresetId,
-  type Prescription,
-} from "@sabi/core";
+import type { Exercise } from "@sabi/core/types/exercise";
+import type { MuscleGroup } from "@sabi/core/types/muscle-group";
+import type { Prescription } from "@sabi/core/types/program";
 
 import * as copy from "../copy.generated.ts";
 import { findExercise, library } from "../db/library.ts";
 
-const PRESET_NAMES: Readonly<Record<MuscleGroupPresetId, string>> = {
+const PRESET_NAMES = {
   chest: copy.muscle_group_chest,
   shoulders: copy.muscle_group_shoulders,
   "rear-delts": copy.muscle_group_rear_delts,
@@ -28,15 +25,18 @@ const PRESET_NAMES: Readonly<Record<MuscleGroupPresetId, string>> = {
 };
 
 export function listMuscleGroups(): Pick<MuscleGroup, "id" | "name">[] {
-  const presets = MUSCLE_GROUP_PRESET_IDS.map((id) => ({ id, name: PRESET_NAMES[id] }));
+  const presets = Object.entries(PRESET_NAMES).map(([id, name]) => ({ id, name }));
   return [...presets, ...library.customMuscleGroups];
+}
+
+function variantLabel(exercise: Exercise, variantId: string | null): string {
+  const variant = exercise.variants.find(({ id }) => id === variantId);
+  return variant
+    ? copy.shared_exercise_with_variant({ exercise: exercise.name, variant: variant.name })
+    : exercise.name;
 }
 
 export function exerciseLabel(choice: Pick<Prescription, "exercise_id" | "variant_id">): string {
   const exercise = findExercise(choice.exercise_id);
-  if (!exercise) return copy.shared_unknown_exercise;
-  const variant = exercise.variants.find(({ id }) => id === choice.variant_id);
-  return variant
-    ? copy.shared_exercise_with_variant({ exercise: exercise.name, variant: variant.name })
-    : exercise.name;
+  return exercise ? variantLabel(exercise, choice.variant_id) : copy.shared_unknown_exercise;
 }

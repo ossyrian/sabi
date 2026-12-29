@@ -1,6 +1,10 @@
-import { findExerciseLine, programYaml, type Exercise, type Program } from "@sabi/core";
+import type { Exercise } from "@sabi/core/types/exercise";
+import type { Program } from "@sabi/core/types/program";
+import { Value } from "typebox/value";
 
 import * as copy from "../copy.generated.ts";
+import { programYaml } from "../program-yaml/format.ts";
+import { findExerciseLine, findProgramYamlProblems } from "../program-yaml/problems.ts";
 import { nameProgram, resolveProgram, type Library } from "../training/program-names.ts";
 import { programYamlProblemText } from "../wording/problem-text.ts";
 
@@ -19,22 +23,20 @@ export type ReadProgramDraftParams = {
 };
 
 export function writeProgramDraft(program: Program, library: Library): string {
-  return programYaml.marshal(nameProgram(program, library));
+  return Value.Encode(programYaml, nameProgram(program, library));
 }
 
-export function readProgramDraft(params: ReadProgramDraftParams): ProgramDraft {
-  const { text, program, library } = params;
-  const parsed = programYaml.unmarshal(text);
-  if (!parsed.ok) return { ok: false, messages: parsed.problems.map(programYamlProblemText) };
-
+function resolveDraft({ text, program, library }: ReadProgramDraftParams): ProgramDraft {
   const resolved = resolveProgram({
-    document: parsed.value,
+    document: Value.Decode(programYaml, text),
     library,
     program,
     newId: () => crypto.randomUUID(),
     createdAt: new Date().toISOString(),
   });
-  if (resolved.ok) return resolved;
+  if (resolved.ok) {
+    return resolved;
+  }
   const messages = resolved.unknownProgressions.map(({ name, position }) =>
     copy.program_yaml_problem({
       line: findExerciseLine({ text, position, field: "progression" }),
@@ -42,4 +44,11 @@ export function readProgramDraft(params: ReadProgramDraftParams): ProgramDraft {
     }),
   );
   return { ok: false, messages };
+}
+
+export function readProgramDraft(params: ReadProgramDraftParams): ProgramDraft {
+  const problems = findProgramYamlProblems(params.text);
+  return problems.length > 0
+    ? { ok: false, messages: problems.map(programYamlProblemText) }
+    : resolveDraft(params);
 }

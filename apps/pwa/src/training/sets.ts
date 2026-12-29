@@ -1,14 +1,23 @@
-import type { Block, Session, SetEntry, WorkoutSet } from "@sabi/core";
+import type { Block, Prescription } from "@sabi/core/types/program";
+import type { SetEntry, WorkoutSet } from "@sabi/core/types/workout-set";
 
 import type { IdGenerator } from "./id-generator.ts";
 
 type EntriesByType = Pick<WorkoutSet, "type" | "entries">;
 
+function groupEntries(first: SetEntry, others: readonly SetEntry[]): EntriesByType {
+  const [second, ...rest] = others;
+  return second
+    ? { type: "multi", entries: [first, second, ...rest] }
+    : { type: "single", entries: [first] };
+}
+
 function toEntries(entries: readonly SetEntry[]): EntriesByType {
-  const [first, second, ...rest] = entries;
-  if (!first) throw new Error("a set needs at least one exercise");
-  if (!second) return { type: "single", entries: [first] };
-  return { type: "multi", entries: [first, second, ...rest] };
+  const [first, ...others] = entries;
+  if (!first) {
+    throw new Error("a set needs at least one exercise");
+  }
+  return groupEntries(first, others);
 }
 
 type BuildSetParams = {
@@ -20,10 +29,10 @@ type BuildSetParams = {
 
 function buildSet(params: BuildSetParams): WorkoutSet {
   const { id, sessionId, block, position } = params;
-  const entries = block.exercises.map(({ exercise_id, variant_id, load }) => ({
-    exercise_id,
-    variant_id,
-    load,
+  const entries = block.exercises.map((exercise) => ({
+    exercise_id: exercise.exercise_id,
+    variant_id: exercise.variant_id,
+    load: exercise.load,
     reps: null,
   }));
   return {
@@ -56,26 +65,32 @@ export function blockSets(blockId: string, sets: readonly WorkoutSet[]): Workout
 }
 
 export type AddSetParams = {
-  readonly session: Session;
+  readonly sessionId: string;
   readonly block: Block;
   readonly sets: readonly WorkoutSet[];
   readonly newId: IdGenerator;
 };
 
+function repeatLoad(exercise: Prescription, previous: readonly SetEntry[]): Prescription {
+  const entry = previous.find(
+    (item) => item.exercise_id === exercise.exercise_id && item.variant_id === exercise.variant_id,
+  );
+  return entry ? { ...exercise, load: entry.load } : exercise;
+}
+
 export function addSet(params: AddSetParams): WorkoutSet {
-  const { session, block, sets, newId } = params;
-  const previous = blockSets(block.id, sets).at(-1);
-  const exercises = block.exercises.map((exercise) => {
-    const entry = previous?.entries.find(({ exercise_id, variant_id }) => {
-      return exercise_id === exercise.exercise_id && variant_id === exercise.variant_id;
-    });
-    return entry ? { ...exercise, load: entry.load } : exercise;
-  });
+  const { sessionId, block, sets, newId } = params;
+  const previous = blockSets(block.id, sets).slice(-1);
+  const entries = previous.flatMap((set): SetEntry[] => [...set.entries]);
+  const [position = 0] = previous.map((set) => set.position + 1);
   return buildSet({
     id: newId(),
-    sessionId: session.id,
-    block: { ...block, exercises },
-    position: previous ? previous.position + 1 : 0,
+    sessionId,
+    block: {
+      ...block,
+      exercises: block.exercises.map((exercise) => repeatLoad(exercise, entries)),
+    },
+    position,
   });
 }
 
@@ -92,11 +107,16 @@ export type CompleteSetParams = {
   readonly completedAt: string;
 };
 
+function targetReps(block: Block, index: number): number {
+  const exercise = block.exercises[index];
+  return exercise ? exercise.reps.max : 0;
+}
+
 export function completeSet(params: CompleteSetParams): WorkoutSet {
   const { set, block, completedAt } = params;
   const filled = mapEntries(set, (entry, index) => ({
     ...entry,
-    reps: entry.reps ?? block.exercises[index]?.reps.max ?? 0,
+    reps: entry.reps ?? targetReps(block, index),
   }));
   return { ...filled, completed_at: completedAt };
 }

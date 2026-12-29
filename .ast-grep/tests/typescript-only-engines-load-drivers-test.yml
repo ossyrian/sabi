@@ -1,6 +1,0 @@
-id: typescript-only-engines-load-drivers
-valid:
-  - 'import { openPostgres } from "@sabi/core/postgres";'
-invalid:
-  - 'import pg from "pg";'
-  - 'import type { Transaction } from "@powersync/common";'

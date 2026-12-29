@@ -1,0 +1,15 @@
+id: typescript-db-knows-no-format
+language: typescript
+severity: error
+message: >-
+  db/ stores rows. It must not know file formats. An engine may use
+  io/json.ts for a JSON column. Let the caller in an app combine the rest.
+rule:
+  kind: string
+  regex: ^.(\.\./)+(snapshot/|io/(csv|jsonl|yaml)\.ts)
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "src/db/**"

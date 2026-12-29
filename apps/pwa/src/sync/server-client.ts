@@ -1,16 +1,15 @@
+import { API_ROUTES } from "@sabi/core/api/routes";
+import { credentialsSchema, type Credentials } from "@sabi/core/api/schemas/credentials";
 import {
-  API_ROUTES,
-  API_VERSION,
-  credentialsSchema,
-  readAs,
-  SNAPSHOT_FORMAT_DETAILS,
   transactionBatchResponseSchema,
-  type Credentials,
   type CrudTransaction,
-  type ImportQuery,
-  type Snapshot,
   type TransactionResult,
-} from "@sabi/core";
+} from "@sabi/core/api/schemas/data";
+import type { ImportQuery } from "@sabi/core/api/schemas/import";
+import { API_VERSION } from "@sabi/core/api/version";
+import { SNAPSHOT_FORMAT_DETAILS } from "@sabi/core/snapshot/formats";
+import type { Snapshot } from "@sabi/core/types/snapshot";
+import { Value } from "typebox/value";
 
 export type ServerProblem =
   | { readonly code: "wrong_token" }
@@ -35,25 +34,36 @@ type CallServerParams = {
   readonly body?: string | Uint8Array<ArrayBuffer>;
 };
 
+async function toServerError(response: Response): Promise<ServerError> {
+  const { status } = response;
+  return new ServerError(
+    status === 401
+      ? { code: "wrong_token" }
+      : { code: "refused", status, detail: await response.text() },
+  );
+}
+
 async function callServer(params: CallServerParams): Promise<unknown> {
   const { server, path, body } = params;
-  const response = await fetch(`${server.url}${path}`, {
-    method: body === undefined ? "GET" : "POST",
-    headers: { authorization: `Bearer ${server.access_token}` },
-    body: body ?? null,
-  });
-  if (response.status === 401) throw new ServerError({ code: "wrong_token" });
-  if (!response.ok) {
-    const { status } = response;
-    throw new ServerError({ code: "refused", status, detail: await response.text() });
-  }
+  const request = body === undefined ? { method: "GET" } : { method: "POST", body };
+  const headers = { authorization: `Bearer ${server.access_token}` };
+  const response = await fetch(`${server.url}${path}`, { ...request, headers });
+  await requireAccepted(response);
   return response.json();
+}
+
+async function requireAccepted(response: Response): Promise<void> {
+  if (!response.ok) {
+    throw await toServerError(response);
+  }
 }
 
 export async function fetchCredentials(server: ServerAddress): Promise<Credentials> {
   const answer = await callServer({ server, path: API_ROUTES.credentials });
-  const credentials = readAs(credentialsSchema, answer);
-  if (credentials.api_version !== API_VERSION) throw new ServerError({ code: "different_version" });
+  const credentials = Value.Parse(credentialsSchema, answer);
+  if (credentials.api_version !== API_VERSION) {
+    throw new ServerError({ code: "different_version" });
+  }
   return credentials;
 }
 
@@ -63,11 +73,11 @@ export async function sendTransactions(
 ): Promise<readonly TransactionResult[]> {
   const body = JSON.stringify({ transactions });
   const answer = await callServer({ server, path: API_ROUTES.data, body });
-  return readAs(transactionBatchResponseSchema, answer).results;
+  return Value.Parse(transactionBatchResponseSchema, answer).results;
 }
 
 export async function mergeSnapshot(server: ServerAddress, snapshot: Snapshot): Promise<void> {
   const query: ImportQuery = { existing: "keep" };
-  const body = new Uint8Array(SNAPSHOT_FORMAT_DETAILS.jsonl.codec.marshal(snapshot));
+  const body = new Uint8Array(Value.Encode(SNAPSHOT_FORMAT_DETAILS.jsonl.codec, snapshot));
   await callServer({ server, path: `${API_ROUTES.import}?${new URLSearchParams(query)}`, body });
 }

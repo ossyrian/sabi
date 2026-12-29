@@ -1,22 +1,14 @@
 import { serveStatic } from "@hono/node-server/serve-static";
-import {
-  API_ROUTES,
-  API_VERSION,
-  snapshotSize,
-  describeMismatch,
-  exportQuerySchema,
-  importQuerySchema,
-  loadSnapshot,
-  saveSnapshot,
-  SNAPSHOT_FORMAT_DETAILS,
-  transactionBatchSchema,
-  unmarshalSnapshot,
-  type Credentials,
-  type Engine,
-  type ImportResponse,
-  type MessageResponse,
-  type TransactionBatchResponse,
-} from "@sabi/core";
+import { API_ROUTES } from "@sabi/core/api/routes";
+import type { Credentials } from "@sabi/core/api/schemas/credentials";
+import { transactionBatchSchema, type TransactionBatchResponse } from "@sabi/core/api/schemas/data";
+import { exportQuerySchema } from "@sabi/core/api/schemas/export";
+import { importQuerySchema, type ImportResponse } from "@sabi/core/api/schemas/import";
+import type { MessageResponse } from "@sabi/core/api/schemas/message";
+import { API_VERSION } from "@sabi/core/api/version";
+import { explainError } from "@sabi/core/errors/explain-error";
+import { SNAPSHOT_FORMAT_DETAILS, readSnapshotFile } from "@sabi/core/snapshot/formats";
+import type { PostgresEngine } from "@sabi/core/postgres";
 import { Hono, type Context } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
 import { cors } from "hono/cors";
@@ -32,9 +24,18 @@ const TOKEN_LIFETIME = "15m";
 const WRONG_TOKEN = { message: { message: "missing or wrong access token" } };
 
 export type AppParams = Omit<Config, "port" | "databaseUrl"> & {
-  readonly engine: Engine;
-  readonly instanceId: string;
+  readonly engine: PostgresEngine;
 };
+
+class InvalidRequest extends Error {}
+
+async function readRequest<Result>(read: () => Result | Promise<Result>): Promise<Result> {
+  try {
+    return await read();
+  } catch (error) {
+    throw new InvalidRequest(explainError(error), { cause: error });
+  }
+}
 
 async function signSyncToken(secret: string): Promise<string> {
   return new SignJWT()
@@ -46,21 +47,23 @@ async function signSyncToken(secret: string): Promise<string> {
     .sign(Buffer.from(secret, "base64url"));
 }
 
-function refuse(context: Context, message: string): Response {
-  const response: MessageResponse = { message };
-  return context.json(response, 400);
+function answerError(error: Error, context: Context): Response {
+  if (error instanceof InvalidRequest) {
+    const refusal: MessageResponse = { message: error.message };
+    return context.json(refusal, 400);
+  }
+  console.error("failed to answer a request:", { path: context.req.path, error });
+  const response: MessageResponse = { message: "the server failed" };
+  return context.json(response, 500);
 }
 
 export function createApp(params: AppParams): Hono {
-  const { engine, instanceId, accessToken, syncSecret, powersyncUrl, webRoot } = params;
+  const { engine, accessToken, syncSecret, powersyncUrl, webRoot } = params;
   const app = new Hono();
 
-  app.onError((error, context) => {
-    if (error instanceof HTTPException) return error.getResponse();
-    console.error("failed to answer a request:", { path: context.req.path, error });
-    const response: MessageResponse = { message: "the server failed" };
-    return context.json(response, 500);
-  });
+  app.onError((error, context) =>
+    error instanceof HTTPException ? error.getResponse() : answerError(error, context),
+  );
 
   app.get("/health", (context) => context.json({ api_version: API_VERSION }));
 
@@ -77,46 +80,40 @@ export function createApp(params: AppParams): Hono {
   app.get(API_ROUTES.credentials, async (context) => {
     const credentials: Credentials = {
       token: await signSyncToken(syncSecret),
-      instance_id: instanceId,
+      instance_id: engine.instanceId,
       api_version: API_VERSION,
     };
     return context.json(credentials);
   });
 
   app.post(API_ROUTES.data, async (context) => {
-    const batch: unknown = await context.req.json();
-    if (!Value.Check(transactionBatchSchema, batch)) {
-      return refuse(context, describeMismatch(transactionBatchSchema, batch));
-    }
+    const { transactions } = await readRequest(async () =>
+      Value.Parse(transactionBatchSchema, await context.req.json()),
+    );
     const response: TransactionBatchResponse = {
-      results: await storeTransactions(engine, batch.transactions),
+      results: await storeTransactions(engine, transactions),
     };
     return context.json(response);
   });
 
   app.get(API_ROUTES.export, async (context) => {
-    const query: unknown = context.req.query();
-    if (!Value.Check(exportQuerySchema, query)) {
-      return refuse(context, describeMismatch(exportQuerySchema, query));
-    }
-    const { codec, mediaType, fileExtension } = SNAPSHOT_FORMAT_DETAILS[query.format];
-    return context.body(new Uint8Array(codec.marshal(await loadSnapshot(engine))), 200, {
+    const { format } = await readRequest(() => Value.Parse(exportQuerySchema, context.req.query()));
+    const { codec, mediaType, fileExtension } = SNAPSHOT_FORMAT_DETAILS[format];
+    const file = Value.Encode(codec, await engine.load());
+    return context.body(new Uint8Array(file), 200, {
       "content-type": mediaType,
       "content-disposition": `attachment; filename="sabi${fileExtension}"`,
     });
   });
 
   app.post(API_ROUTES.import, async (context) => {
-    const query = Value.Default(importQuerySchema, context.req.query());
-    if (!Value.Check(importQuerySchema, query)) {
-      return refuse(context, describeMismatch(importQuerySchema, query));
-    }
-    const parsed = unmarshalSnapshot(new Uint8Array(await context.req.arrayBuffer()));
-    if (!parsed.ok) {
-      return refuse(context, parsed.problems.map((problem) => problem.detail).join("\n"));
-    }
-    await saveSnapshot({ engine, snapshot: parsed.value, existing: query.existing });
-    const response: ImportResponse = { rows: snapshotSize(parsed.value) };
+    const { existing } = await readRequest(() =>
+      Value.Decode(importQuerySchema, context.req.query()),
+    );
+    const file = new Uint8Array(await context.req.arrayBuffer());
+    const snapshot = await readRequest(() => readSnapshotFile(file));
+    await engine.save({ snapshot, existing });
+    const response: ImportResponse = { rows: Object.values(snapshot).flat().length };
     return context.json(response);
   });
 
@@ -126,7 +123,9 @@ export function createApp(params: AppParams): Hono {
     return proxy(target, { raw: context.req.raw, signal: context.req.raw.signal });
   });
 
-  if (webRoot !== null) app.use(serveStatic({ root: webRoot }));
+  if (webRoot !== null) {
+    app.use(serveStatic({ root: webRoot }));
+  }
 
   return app;
 }

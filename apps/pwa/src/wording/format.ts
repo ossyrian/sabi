@@ -1,4 +1,5 @@
-import type { Block, RepRange, SetEntry } from "@sabi/core";
+import type { Block, RepRange } from "@sabi/core/types/program";
+import type { SetEntry } from "@sabi/core/types/workout-set";
 import * as copy from "../copy.generated.ts";
 
 const DAY_MS = 86_400_000;
@@ -15,13 +16,16 @@ function padTwo(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-export function formatClock(seconds: number): string {
-  const total = Math.abs(Math.trunc(seconds));
+function formatDuration(total: number): string {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const rest = padTwo(total % 60);
-  const time = hours > 0 ? `${hours}:${padTwo(minutes)}:${rest}` : `${minutes}:${rest}`;
-  return seconds < 0 ? `+${time}` : time;
+  return hours > 0 ? `${hours}:${padTwo(minutes)}:${rest}` : `${minutes}:${rest}`;
+}
+
+export function formatClock(seconds: number): string {
+  const duration = formatDuration(Math.abs(Math.trunc(seconds)));
+  return seconds < 0 ? `+${duration}` : duration;
 }
 
 export function secondsBetween(start: string, end: number): number {
@@ -45,14 +49,18 @@ export function formatReps(reps: RepRange): string {
   return reps.min === reps.max ? String(reps.min) : `${reps.min}–${reps.max}`;
 }
 
-export function formatEntry(entry: SetEntry): string {
-  const reps = entry.reps ?? 0;
-  return entry.load === null
-    ? copy.history_set_without_load({ reps })
-    : copy.history_set({ load: entry.load, reps });
+function formatResult(load: number | null, reps: number): string {
+  return load === null ? copy.history_set_without_load({ reps }) : copy.history_set({ load, reps });
 }
 
-export function blockKind(block: Block): string | null {
-  if (block.exercises.length === 1) return null;
-  return block.exercises.length === 2 ? copy.shared_superset : copy.shared_circuit;
+export function formatEntry({ load, reps }: SetEntry): string {
+  return formatResult(load, reps ?? 0);
+}
+
+function multiKind(count: number): string {
+  return count === 2 ? copy.shared_superset : copy.shared_circuit;
+}
+
+export function blockKind({ exercises }: Block): string | null {
+  return exercises.length === 1 ? null : multiKind(exercises.length);
 }

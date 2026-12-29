@@ -1,3 +1,4 @@
 import { openPowerSync } from "@sabi/core/powersync";
 
-export const { engine, live, sync: powerSync } = openPowerSync();
+export const engine = openPowerSync();
+export const { database, sync: powerSync } = engine;

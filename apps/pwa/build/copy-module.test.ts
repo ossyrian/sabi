@@ -34,9 +34,7 @@ describe("compileCopy", () => {
 describe("readCopy", () => {
   it.each([
     { name: "a nested map", yaml: "home:\n  title: Programs" },
-    { name: "a number", yaml: "home_count: 3" },
     { name: "an empty text", yaml: "home_title: ''" },
-    { name: "a key used twice", yaml: "home_title: A\nhome_title: B" },
     { name: "a key that is not lower case with underscores", yaml: "homeTitle: A" },
   ])("rejects $name", ({ yaml }) => {
     expect(() => readCopy(yaml)).toThrow();

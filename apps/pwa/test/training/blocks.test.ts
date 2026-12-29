@@ -1,44 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { createBlock, moveItem, substituteExercise } from "../../src/training/blocks.ts";
-import { completeSet } from "../../src/training/sets.ts";
-import { CREATED_AT } from "../program-fixture.ts";
-import { startUpper } from "../start-upper.ts";
+import { upper } from "@sabi/core/fixture";
+
+import { moveItem, substituteExercise } from "../../src/training/blocks.ts";
+import { createSets } from "../../src/training/sets.ts";
 
 describe("substituteExercise", () => {
-  it("substitutes an exercise only in the sets still to do", () => {
-    const { session, sets } = startUpper(null);
-    const [block] = session.blocks;
-    const [first] = sets;
-    if (!block || !first) throw new Error("missing block");
-    const done = completeSet({ set: first, block, completedAt: CREATED_AT });
-    const result = substituteExercise({
-      block,
-      sets: [done, ...sets.slice(1, 3)],
-      index: 0,
-      replacement: { exercise_id: "row", variant_id: null, load: 40 },
-    });
-    expect(result.block.exercises[0]).toMatchObject({
-      exercise_id: "row",
-      reps: { min: 5, max: 8 },
-    });
-    expect(result.changedSets.map((set) => set.entries[0])).toEqual([
-      { exercise_id: "row", variant_id: null, load: 40, reps: null },
-      { exercise_id: "row", variant_id: null, load: 40, reps: null },
+  it.each(upper.blocks.slice(0, 1))("changes only the sets still to do", (block) => {
+    const sets = createSets({ sessionId: "session", block, newId: () => "set" }).map((set) => ({
+      ...set,
+      completed_at: set.position === 0 ? "done" : null,
+    }));
+    const replacement = { exercise_id: "row", variant_id: null, load: 40 };
+    const result = substituteExercise({ block, sets, index: 0, replacement });
+    expect(result.block.exercises).toMatchObject([{ ...replacement, reps: { min: 5, max: 8 } }]);
+    expect(result.changedSets).toMatchObject([
+      { position: 1, entries: [{ ...replacement, reps: null }] },
+      { position: 2, entries: [{ ...replacement, reps: null }] },
     ]);
-  });
-});
-
-describe("createBlock", () => {
-  it("groups several added exercises into one block", () => {
-    const block = createBlock(
-      [
-        { exercise_id: "bench", variant_id: null, load: null },
-        { exercise_id: "row", variant_id: null, load: 40 },
-      ],
-      () => "block",
-    );
-    expect(block.exercises.map((exercise) => exercise.exercise_id)).toEqual(["bench", "row"]);
   });
 });
 

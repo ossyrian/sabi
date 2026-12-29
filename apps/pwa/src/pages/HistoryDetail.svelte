@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as copy from "../copy.generated.ts";
-  import type { Block, SetEntry } from "@sabi/core";
+  import type { Block } from "@sabi/core/types/program";
+  import type { SetEntry } from "@sabi/core/types/workout-set";
   import { blockSets } from "../training/sets.ts";
   import { performanceKey } from "../training/performance.ts";
 

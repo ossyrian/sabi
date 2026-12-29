@@ -11,6 +11,14 @@ export type SaveParams = {
   readonly existing: ExistingRows;
 };
 
+export type RejectedWrite = {
+  readonly id: string;
+  readonly error_code: string;
+  readonly message: string;
+  readonly operations: string;
+  readonly rejected_at: string;
+};
+
 export interface Engine {
   readonly load: () => Promise<Snapshot>;
   readonly save: (params: SaveParams) => Promise<void>;

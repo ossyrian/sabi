@@ -2,19 +2,11 @@
  * What an engine that speaks Postgres can do. The `postgres` and `local` backends return it.
  * @module
  */
-import type { Engine } from "../base.ts";
+import type { Engine, RejectedWrite } from "../base.ts";
 
 export type Cells = Readonly<Record<string, unknown>>;
 
 export type RowId = { readonly table: string; readonly id: string };
-
-export type RejectedWrite = {
-  readonly id: string;
-  readonly error_code: string;
-  readonly message: string;
-  readonly operations: string;
-  readonly rejected_at: string;
-};
 
 export type RowCells = RowId & { readonly cells?: Cells | undefined };
 

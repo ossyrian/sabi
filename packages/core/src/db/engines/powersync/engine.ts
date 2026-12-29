@@ -3,29 +3,21 @@
  * @module
  */
 import type { CommonPowerSyncDatabase } from "@powersync/common";
-import {
-  DrizzleAppSchema,
-  wrapPowerSyncWithDrizzle,
-  type PowerSyncSQLiteDatabase,
-} from "@powersync/drizzle-driver";
+import { DrizzleAppSchema, wrapPowerSyncWithDrizzle } from "@powersync/drizzle-driver";
 import { eq, getTableName, inArray } from "drizzle-orm";
-import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { Value } from "typebox/value";
 
 import { SnapshotModel } from "../../../models/snapshot.ts";
 import type { ExistingRows, SaveParams } from "../base.ts";
 import type { PowerSyncEngine } from "./base.ts";
+import { openRows, type RowTable, type Transaction } from "./rows.ts";
 import * as tables from "./tables.ts";
-
-type RowTable = SQLiteTable & { readonly id: SQLiteColumn };
 
 const ROWS_PER_INSERT = 500;
 const { rejectedWrites: _rejectedWrites, ...trainingTables } = tables;
 const TABLES = Object.values<RowTable>(trainingTables);
 
 export const powerSyncSchema = new DrizzleAppSchema(tables);
-
-type Transaction = Parameters<Parameters<PowerSyncSQLiteDatabase["transaction"]>[0]>[0];
 
 type SaveRowsParams = {
   readonly table: RowTable;
@@ -75,37 +67,31 @@ function rowsOf(snapshot: SaveParams["snapshot"], table: RowTable): SaveRowsPara
 
 export function createEngine(powerSync: CommonPowerSyncDatabase): PowerSyncEngine {
   const database = wrapPowerSyncWithDrizzle(powerSync);
+  const localRows = openRows(database);
   return {
     dialect: "sqlite",
-    database,
     powerSync,
+    rows: localRows,
 
-    watch: ({ query, onRows, onError }) => {
+    transaction: async (work) =>
+      database.transaction(async (transaction) => work(openRows(transaction))),
+
+    watch: ({ tables: watched, read, onResult, onError }) => {
       const subscription = new AbortController();
       const { signal } = subscription;
-      const publish: typeof onRows = (rows) => {
+      const publish: typeof onResult = (result) => {
         if (!signal.aborted) {
-          onRows(rows);
+          onResult(result);
         }
       };
-      const readRows = async (): Promise<void> => {
+      const onChange = async (): Promise<void> => {
         try {
-          publish(await query.execute());
+          publish(await read(localRows));
         } catch (error) {
           onError(error);
         }
       };
-      const listen = async (): Promise<void> => {
-        try {
-          const { sql, params } = query.toSQL();
-          const watched = await powerSync.resolveTables(sql, params);
-          const handler = { onChange: readRows, onError };
-          powerSync.onChange(handler, { tables: watched, signal, triggerImmediate: true });
-        } catch (error) {
-          onError(error);
-        }
-      };
-      void listen();
+      powerSync.onChange({ onChange }, { tables: [...watched], signal, triggerImmediate: true });
       return () => {
         subscription.abort();
       };

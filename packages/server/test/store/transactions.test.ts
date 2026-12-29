@@ -1,4 +1,4 @@
-import type { RejectedWrite } from "@sabi/core/db/postgres/base";
+import type { RejectedWrite } from "@sabi/core/db/base";
 import { DatabaseUnavailableError } from "@sabi/core/errors";
 import { describe, expect, it } from "vitest";
 

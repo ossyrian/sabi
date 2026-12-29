@@ -2,23 +2,24 @@
  * A query whose result updates the screen when the rows change.
  * @module
  */
+import type { FindParams, StoredRow, StoredTable, WatchParams } from "@sabi/core/db/powersync/base";
 import { createSubscriber } from "svelte/reactivity";
 
 import { engine } from "./connection.ts";
 
-type WatchedQuery<Row> = Parameters<typeof engine.watch<Row>>[0]["query"];
+type Watched<Row> = Pick<WatchParams<readonly Row[]>, "tables" | "read">;
 
 export class LiveQuery<Row> {
   readonly #subscribe: () => void;
   #items: readonly Row[] | null = null;
   #error: unknown = null;
 
-  constructor(query: WatchedQuery<Row>) {
+  constructor(watched: Watched<Row>) {
     this.#subscribe = createSubscriber((update) =>
       engine.watch({
-        query,
-        onRows: (rows) => {
-          this.#items = rows;
+        ...watched,
+        onResult: (items) => {
+          this.#items = items;
           this.#error = null;
           update();
         },
@@ -37,4 +38,10 @@ export class LiveQuery<Row> {
     }
     return this.#items;
   }
+}
+
+export function liveRows<Table extends StoredTable>(
+  params: FindParams<Table>,
+): LiveQuery<StoredRow<Table>> {
+  return new LiveQuery({ tables: [params.table], read: async (rows) => rows.find(params) });
 }

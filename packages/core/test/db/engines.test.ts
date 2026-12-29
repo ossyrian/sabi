@@ -4,11 +4,11 @@ import { DrizzleQueryError } from "drizzle-orm";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { engine as openEngine } from "@sabi/core/db";
-import { exercises } from "@sabi/core/db/powersync/tables";
 import { DatabaseUnavailableError, RejectedRowError } from "@sabi/core/errors";
 
 import type { Engine } from "../../src/db/engines/base.ts";
 import type { PostgresEngine } from "../../src/db/engines/postgres/base.ts";
+import type { PowerSyncEngine } from "../../src/db/engines/powersync/base.ts";
 import { createEngine as createPowerSyncEngine } from "../../src/db/engines/powersync/engine.ts";
 
 import { benchPress, row, snapshot } from "../fixture.ts";
@@ -91,24 +91,20 @@ describe.each([
 describe("a watched query", () => {
   it("shows a write that lands while the first rows are read", async () => {
     const engine = createPowerSyncEngine(openTestPowerSync());
-    const { database } = engine;
-    const query = database.select().from(exercises);
     let hasWritten = false;
     let latest: readonly unknown[] = [];
     const stop = engine.watch({
-      query: {
-        toSQL: () => query.toSQL(),
-        execute: async () => {
-          const rows = await query;
-          if (!hasWritten) {
-            hasWritten = true;
-            await database.insert(exercises).values(row);
-          }
-          return rows;
-        },
+      tables: ["exercises"],
+      read: async (rows) => {
+        const found = await rows.find({ table: "exercises" });
+        if (!hasWritten) {
+          hasWritten = true;
+          await rows.insert({ table: "exercises", rows: [row] });
+        }
+        return found;
       },
-      onRows: (rows) => {
-        latest = rows;
+      onResult: (found) => {
+        latest = found;
       },
       onError: (error) => {
         throw error;
@@ -116,6 +112,63 @@ describe("a watched query", () => {
     });
     onTestFinished(stop);
     await expect.poll(() => latest).toEqual([row]);
+  });
+});
+
+describe("the rows of the app", () => {
+  async function openWithSnapshot(): Promise<PowerSyncEngine> {
+    const engine = createPowerSyncEngine(openTestPowerSync());
+    await engine.save({ snapshot, existing: "replace" });
+    return engine;
+  }
+
+  it.each([
+    { name: "a value", where: { session_id: "logged", block_id: "upper-1" }, ids: ["set-1"] },
+    { name: "an absent value", where: { completed_at: null }, ids: ["set-2"] },
+    { name: "nothing", where: {}, ids: ["set-1", "set-2"] },
+  ])("can be found by $name", async ({ where, ids }) => {
+    const { rows } = await openWithSnapshot();
+    const found = await rows.find({ table: "sets", where });
+    expect(found.map(({ id }) => id)).toEqual(ids);
+  });
+
+  it("are sorted by name without regard to case", async () => {
+    const { rows } = await openWithSnapshot();
+    await rows.insert({ table: "exercises", rows: [{ ...row, id: "curl", name: "curl" }] });
+    const found = await rows.find({ table: "exercises", orderBy: "name" });
+    expect(found.map(({ id }) => id)).toEqual(["bench", "curl", "row"]);
+  });
+
+  it("change only where they match", async () => {
+    const { rows } = await openWithSnapshot();
+    const where = { id: "bench" };
+    await rows.update({ table: "exercises", where, changes: { name: "Flat Press" } });
+    expect(await rows.find({ table: "exercises" })).toEqual([
+      { ...benchPress, name: "Flat Press" },
+      row,
+    ]);
+    await rows.delete({ table: "exercises", where });
+    expect(await rows.find({ table: "exercises" })).toEqual([row]);
+  });
+
+  it("are not deleted without a condition", async () => {
+    const { rows } = await openWithSnapshot();
+    await expect(rows.delete({ table: "exercises", where: {} })).rejects.toThrow();
+    expect(await rows.find({ table: "exercises" })).toHaveLength(2);
+  });
+
+  it("give the history and the last performance", async () => {
+    const { rows } = await openWithSnapshot();
+    expect(await rows.findHistory()).toEqual([{ session: snapshot.sessions[0], setCount: 1 }]);
+    const choice = { exercise_id: "bench", variant_id: "bench-barbell" };
+    expect(await rows.findLastEntries(choice)).toEqual(snapshot.sets[0]?.entries);
+    expect(await rows.findLastEntries({ ...choice, variant_id: null })).toEqual([]);
+  });
+
+  it("tell whether a variant is used", async () => {
+    const { rows } = await openWithSnapshot();
+    expect(await rows.isVariantUsed("bench-barbell")).toBe(true);
+    expect(await rows.isVariantUsed("bench-dumbbell")).toBe(false);
   });
 });
 

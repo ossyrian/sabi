@@ -2,7 +2,8 @@
   import * as copy from "../../copy.generated.ts";
   import type { Exercise, MuscleGroupLink } from "@sabi/core/models/exercise";
 
-  import { changeExercise, isVariantUsed } from "../../db/library.ts";
+  import { rows } from "../../db/connection.ts";
+  import { changeExercise } from "../../db/library.ts";
   import { listMuscleGroups } from "../../wording/labels.ts";
   import AddForm from "../controls/AddForm.svelte";
   import ConfirmButton from "../controls/ConfirmButton.svelte";
@@ -54,7 +55,7 @@
   }
 
   async function removeVariant(id: string): Promise<void> {
-    if (await isVariantUsed(id)) {
+    if (await rows.isVariantUsed(id)) {
       problem = copy.library_variant_in_use;
       return;
     }

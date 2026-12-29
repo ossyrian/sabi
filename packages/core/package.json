@@ -6,9 +6,10 @@
   "sideEffects": false,
   "exports": {
     "./db": "./src/db/index.ts",
+    "./db/base": "./src/db/engines/base.ts",
+    "./db/powersync/base": "./src/db/engines/powersync/base.ts",
     "./db/postgres/base": "./src/db/engines/postgres/base.ts",
     "./errors": "./src/errors.ts",
-    "./db/powersync/tables": "./src/db/engines/powersync/tables.ts",
     "./codecs/*": "./src/codecs/*.ts",
     "./models/*": "./src/models/*.ts",
     "./fixture": "./test/fixture.ts",

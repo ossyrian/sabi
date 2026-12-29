@@ -3,7 +3,7 @@
   import { rejectedWrites, removeRejectedWrite } from "../../db/rejected-writes.ts";
   import { formatDate } from "../../wording/format.ts";
 
-  const rejected = $derived(rejectedWrites.items ?? []);
+  const rejected = $derived(rejectedWrites.items?.toReversed() ?? []);
 
   function indent(json: string): string {
     return JSON.stringify(JSON.parse(json), null, 2);

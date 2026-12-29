@@ -6,6 +6,4 @@ if (opened.dialect !== "sqlite") {
 }
 
 export const engine = opened;
-export const { database, powerSync } = engine;
-
-export type Transaction = Parameters<Parameters<typeof database.transaction>[0]>[0];
+export const { rows, powerSync } = engine;

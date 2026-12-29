@@ -1,3 +1,29 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json"
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "rules": {
+    "oxc/no-barrel-file": "error",
+    "import/no-default-export": "error",
+    "eslint/max-depth": [
+      "error",
+      {
+        "max": 2
+      }
+    ],
+    "eslint/complexity": [
+      "error",
+      {
+        "max": 2
+      }
+    ],
+    "eslint/curly": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.config.ts", "**/*.config.js"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    }
+  ]
 }

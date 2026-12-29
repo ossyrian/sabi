@@ -1,12 +1,6 @@
 repos:
   - repo: local
     hooks:
-      - id: oxfmt
-        name: oxfmt
-        language: system
-        entry: pnpm exec oxfmt
-        pass_filenames: false
-
       - id: oxlint
         name: oxlint
         language: system
@@ -14,6 +8,12 @@ repos:
         pass_filenames: false
         verbose: true
         files: ^(.*\.(ts|js|svelte)|.*tsconfig.*\.json|\.oxlintrc\.json|pnpm-lock\.yaml)$
+
+      - id: oxfmt
+        name: oxfmt
+        language: system
+        entry: pnpm exec oxfmt
+        pass_filenames: false
 
       - id: ast-grep-shared
         name: ast-grep (shared rules)

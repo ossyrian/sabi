@@ -15,9 +15,10 @@ skill covers what a rule cannot check.
 - Write a rule only for a decision that the author made, and only after the design has settled. Do not
   write one to protect your own design, or one that repeats a compile error.
 - Break a new rule on purpose once. A rule whose path matches no file always passes.
-- The prefix says what a rule is about. `typescript-` is general TypeScript. `structure-` is where code
-  lives, and what a file may import or export. `design-` is how code is written. `invariant-` is a
-  fact that must stay true for Sabi.
+- The prefix says what a rule is about. `structure-` is where code lives, and what a file may import or
+  export. `design-` is how Sabi code is written. `invariant-` is a fact that must stay true for Sabi. A
+  rule about a language or a library has its name, such as `typescript-`, `svelte-` or `hono-`.
+- A rule that only one package needs lives in that package.
 
 ## Where the code belongs
 

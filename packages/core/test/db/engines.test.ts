@@ -30,8 +30,8 @@ async function openPostgresDialect(
   options: Parameters<typeof openEngine>[0],
 ): Promise<PostgresEngine> {
   const engine = await openEngine(options);
-  if (engine.dialect !== "postgres") {
-    throw new Error(`expected a Postgres engine: got ${engine.dialect}`);
+  if (engine.engine === "powersync") {
+    throw new Error("expected an engine that speaks Postgres");
   }
   onTestFinished(async () => engine.close());
   return engine;

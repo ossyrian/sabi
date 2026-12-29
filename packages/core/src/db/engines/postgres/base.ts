@@ -17,7 +17,7 @@ export interface Rows {
 }
 
 export type PostgresEngine = Engine & {
-  readonly dialect: "postgres";
+  readonly engine: "postgres" | "local";
   readonly instanceId: string;
   readonly transaction: <Result>(work: (rows: Rows) => Promise<Result>) => Promise<Result>;
   readonly addRejectedWrite: (rejected: RejectedWrite) => Promise<void>;

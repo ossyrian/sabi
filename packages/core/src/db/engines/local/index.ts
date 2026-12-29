@@ -17,6 +17,7 @@ export async function engine(url: string): Promise<PostgresEngine> {
   const database = drizzle(url);
   await migrate(database, { migrationsFolder: MIGRATIONS });
   return createEngine(database, {
+    engine: "local",
     transact: async (work) => database.transaction(work, { isolationLevel: "repeatable read" }),
     close: async () => database.$client.close(),
   });

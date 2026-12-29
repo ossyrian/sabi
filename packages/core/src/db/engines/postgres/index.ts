@@ -29,6 +29,7 @@ export async function engine(url: string): Promise<PostgresEngine> {
   const database = drizzle(pool);
   await migrate(database, { migrationsFolder: MIGRATIONS });
   return createEngine(database, {
+    engine: "postgres",
     transact: async (work) => {
       const client = await connect(pool);
       try {

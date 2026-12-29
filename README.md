@@ -28,12 +28,19 @@ publish.
 
 1. Copy `.env.example` to `.env`, and fill in the three secrets.
 2. Run `docker compose up -d --build`.
-3. Open `http://localhost:8787`, go to **Data**, and connect with your access token.
+3. Create an access token for your device. It is valid for a year:
+
+   ```sh
+   docker compose exec sabi node packages/server/src/create-access-token.ts
+   ```
+
+4. Open `http://localhost:8787`, go to **Data**, and connect with the token.
 
 Browsers allow offline apps only on `localhost` or over HTTPS. To use another device, put a
 reverse proxy with a certificate in front of the port.
 
-One server is for one person: everyone with the access token sees the same data.
+There are no user accounts yet: everyone with an access token sees the same data. To make all tokens
+invalid, change `SABI_ACCESS_SECRET` and restart.
 
 ## Move data
 
@@ -41,9 +48,9 @@ One server is for one person: everyone with the access token sees the same data.
 writes the same files:
 
 ```sh
-curl -H "Authorization: Bearer $SABI_ACCESS_TOKEN" \
+curl -H "Authorization: Bearer $TOKEN" \
   "http://localhost:8787/api/export?format=jsonl" -o sabi.jsonl
-curl -H "Authorization: Bearer $SABI_ACCESS_TOKEN" \
+curl -H "Authorization: Bearer $TOKEN" \
   -F file=@sabi.jsonl http://localhost:8787/api/import
 ```
 
@@ -54,4 +61,4 @@ All text is in `packages/pwa/copy.yaml`, grouped by the screen it appears on.
 ## Test
 
 `pnpm check`, `pnpm test` and `pnpm e2e` need nothing else. To test sync as well, start an empty
-server and run `pnpm e2e` with its address in `SABI_E2E_SERVER` and its token in `SABI_E2E_TOKEN`.
+server and run `pnpm e2e` with its address in `SABI_E2E_SERVER` and an access token in `SABI_E2E_TOKEN`.

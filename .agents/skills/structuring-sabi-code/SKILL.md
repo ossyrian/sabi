@@ -22,8 +22,8 @@ files by path also needs a look after every move: a rule that matches no file al
 ## Where the code belongs
 
 - A route handler reads the request and calls `store/`. If it decides what to write, move that part.
-- Use a factory only when there is a choice to make. `engine()` picks a backend. There is one `Store`,
-  so it is a class.
+- Keep a thing that exists once, such as the engine of the server, private to its module. It needs no
+  class and no options.
 - Code that one package uses belongs to that package, not to `packages/core`.
 - The server is the API. The app gets its types from `AppType` with Hono's client. Do not write the
   paths or the messages a second time.

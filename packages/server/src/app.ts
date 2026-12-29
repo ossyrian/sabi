@@ -17,7 +17,7 @@ type AppParams = { readonly config: Config; readonly store: Store };
 
 export function createApp({ config, store }: AppParams) {
   return new Hono()
-    .use("/api/*", cors(), requireAccessToken(config.SABI_ACCESS_TOKEN))
+    .use("/api/*", cors(), requireAccessToken(config.SABI_ACCESS_SECRET))
     .route("/api", apiRouter({ store, syncSecret: config.SABI_SYNC_SECRET }))
     .route("/powersync", powerSyncRouter(config.POWERSYNC_URL))
     .route("/health", healthRouter())

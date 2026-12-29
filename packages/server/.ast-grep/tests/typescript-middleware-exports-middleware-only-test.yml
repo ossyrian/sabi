@@ -6,4 +6,4 @@ invalid:
   - |
     export async function signSyncToken(secret: string): Promise<string> { return sign(secret); }
   - |
-    import { Store } from "../store/index.ts";
+    import { createStore } from "../store/index.ts";

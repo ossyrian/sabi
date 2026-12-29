@@ -69,7 +69,7 @@ export function createEngine(powerSync: CommonPowerSyncDatabase): PowerSyncEngin
   const database = wrapPowerSyncWithDrizzle(powerSync);
   const localRows = openRows(database);
   return {
-    dialect: "sqlite",
+    engine: "powersync",
     powerSync,
     rows: localRows,
 

@@ -1,21 +1,26 @@
+import { execFile } from "node:child_process";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { serve } from "@hono/node-server";
 import { csv } from "@sabi/core/codecs/csv";
 import { jsonl } from "@sabi/core/codecs/jsonl";
 import { benchPress, row, snapshot } from "@sabi/core/fixture";
 import { hc, parseResponse } from "hono/client";
-import { decodeJwt } from "jose";
+import { decode, sign } from "hono/jwt";
 import { Value } from "typebox/value";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { createApp, type AppType } from "../src/app.ts";
-import type { Config } from "../src/config.ts";
+import { config } from "../src/config.ts";
 import type { Change, TransactionResult } from "../src/schemas/data.ts";
-import { Store } from "../src/store/index.ts";
+import type { Store } from "../src/store/index.ts";
 
-const ACCESS_TOKEN = "a-long-enough-access-token";
+const now = Math.floor(Date.now() / 1000);
+const claims = { sub: "someone", aud: "sabi-api", exp: now + 60 };
+const ACCESS_TOKEN = await sign(claims, config.SABI_ACCESS_SECRET, "HS256");
 
 const { id, notes: _notes, archived_at: _archivedAt, ...stored } = benchPress;
 
@@ -38,21 +43,12 @@ const renameBench: Change = {
 const deleteBench: Change = { op: "DELETE", table: "exercises", id };
 const renamed = { ...benchPress, name: "Flat Press", notes: "Pause" };
 
-const config: Config = {
-  PORT: 8787,
-  DATABASE_ENGINE: "local",
-  DATABASE_URL: "memory://",
-  SABI_ACCESS_TOKEN: ACCESS_TOKEN,
-  SABI_SYNC_SECRET: "0".repeat(64),
-  POWERSYNC_URL: "http://powersync.invalid",
-  SABI_WEB_ROOT: "no-web-app",
-};
-
 let store: Store;
 let app: AppType;
 
 beforeEach(async () => {
-  store = await Store.open({ engine: "local", url: "memory://" });
+  vi.resetModules();
+  store = (await import("../src/store/index.ts")).createStore();
   app = createApp({ config, store });
   onTestFinished(async () => store.close());
 });
@@ -68,16 +64,35 @@ async function upload(...transactions: Change[][]): Promise<TransactionResult[]>
 }
 
 describe("access", () => {
-  it("needs the access token", async () => {
-    const response = await app.request("/api/credentials", {
-      headers: { authorization: "Bearer wrong" },
-    });
-    expect(response.status).toBe(401);
+  it.each([
+    { name: "no signature of this server", token: sign(claims, "b".repeat(64), "HS256") },
+    {
+      name: "an expiry in the past",
+      token: sign({ ...claims, exp: now - 60 }, config.SABI_ACCESS_SECRET, "HS256"),
+    },
+    {
+      name: "another purpose",
+      token: sign({ ...claims, aud: "sabi" }, config.SABI_ACCESS_SECRET, "HS256"),
+    },
+  ])("is refused with a token that has $name", async ({ token }) => {
+    const headers = { authorization: `Bearer ${await token}` };
+    expect((await app.request("/api/credentials", { headers })).status).toBe(401);
+  });
+
+  it("is refused without a token", async () => {
+    expect((await app.request("/api/credentials")).status).toBe(401);
+  });
+
+  it("is given with a token from create-access-token", async () => {
+    const script = fileURLToPath(new URL("../src/create-access-token.ts", import.meta.url));
+    const { stdout } = await promisify(execFile)(process.execPath, [script]);
+    const headers = { authorization: `Bearer ${stdout.trim()}` };
+    expect((await app.request("/api/credentials", { headers })).status).toBe(200);
   });
 
   it("gives a device a token for the sync service", async () => {
     const { token } = await parseResponse(openApi().credentials.$get());
-    expect(decodeJwt(token)).toMatchObject({ aud: "sabi", sub: "sabi" });
+    expect(decode(token).payload).toMatchObject({ aud: "sabi", sub: "someone" });
   });
 });
 

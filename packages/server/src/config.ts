@@ -5,7 +5,7 @@ const Config = Type.Object({
   PORT: Type.Integer({ minimum: 1, maximum: 65_535, default: 8787 }),
   DATABASE_ENGINE: Type.Union([Type.Literal("postgres"), Type.Literal("local")]),
   DATABASE_URL: Type.String({ minLength: 1 }),
-  SABI_ACCESS_TOKEN: Type.String({ minLength: 16 }),
+  SABI_ACCESS_SECRET: Type.String({ pattern: "^[A-Za-z0-9_-]{43,}$" }),
   SABI_SYNC_SECRET: Type.String({ pattern: "^[A-Za-z0-9_-]{43,}$" }),
   POWERSYNC_URL: Type.String({ format: "url" }),
   SABI_WEB_ROOT: Type.String({ minLength: 1, default: "web" }),

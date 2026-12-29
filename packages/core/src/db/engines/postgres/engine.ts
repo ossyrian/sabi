@@ -43,6 +43,7 @@ export const sabiInstance = pgTable(
 type PostgresTransaction = PgDatabase<PgQueryResultHKT>;
 
 type Connection = {
+  readonly engine: PostgresEngine["engine"];
   readonly transact: <Result>(
     work: (transaction: PostgresTransaction) => Promise<Result>,
   ) => Promise<Result>;
@@ -156,7 +157,7 @@ export async function createEngine(
       transact(async (transaction) => {
         await transaction.insert(rejectedWrites).values(rejected);
       }),
-    dialect: "postgres",
+    engine: connection.engine,
     instanceId: await readInstanceId(database),
 
     load: async () =>

@@ -58,7 +58,7 @@ export type WatchParams<Result> = {
 };
 
 export type PowerSyncEngine = Engine & {
-  readonly dialect: "sqlite";
+  readonly engine: "powersync";
   readonly rows: LocalRows;
   readonly powerSync: CommonPowerSyncDatabase;
   transaction<Result>(work: (rows: LocalRows) => Promise<Result>): Promise<Result>;

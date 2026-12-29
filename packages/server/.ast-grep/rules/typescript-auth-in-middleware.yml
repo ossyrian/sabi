@@ -12,3 +12,4 @@ files:
   - "src/**"
 ignores:
   - "src/middleware/auth/**"
+  - "src/create-access-token.ts"

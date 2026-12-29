@@ -2,11 +2,11 @@ import { serve } from "@hono/node-server";
 
 import { createApp } from "./app.ts";
 import { config } from "./config.ts";
-import { Store } from "./store/index.ts";
+import { createStore } from "./store/index.ts";
 
 const LONGEST_SHUTDOWN_MS = 5000;
 
-const store = await Store.open({ engine: config.DATABASE_ENGINE, url: config.DATABASE_URL });
+const store = createStore();
 const app = createApp({ config, store });
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, () => {

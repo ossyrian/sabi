@@ -10,7 +10,7 @@ services:
       DATABASE_ENGINE: postgres
       DATABASE_URL: postgresql://sabi:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/sabi
       POWERSYNC_URL: http://powersync:8080
-      SABI_ACCESS_TOKEN: ${SABI_ACCESS_TOKEN:?copy .env.example to .env}
+      SABI_ACCESS_SECRET: ${SABI_ACCESS_SECRET:?copy .env.example to .env}
       SABI_SYNC_SECRET: ${SABI_SYNC_SECRET:?copy .env.example to .env}
     depends_on:
       postgres:

@@ -1,6 +1,7 @@
 id: typescript-store-exports-store-only
 valid:
-  - "export class Store {}"
+  - "export function createStore() {}"
+  - "export type Store = ReturnType<typeof createStore>;"
 invalid:
-  - "export async function store() {}"
-  - "export type Options = string;"
+  - "export class Store {}"
+  - "export const engine = await openEngine(options);"

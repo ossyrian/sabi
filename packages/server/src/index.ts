@@ -6,7 +6,7 @@ import { createStore } from "./store/index.ts";
 
 const LONGEST_SHUTDOWN_MS = 5000;
 
-const store = createStore();
+const store = await createStore({ engine: config.DATABASE_ENGINE, url: config.DATABASE_URL });
 const app = createApp({ config, store });
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, () => {

@@ -1,0 +1,6 @@
+id: typescript-one-engine-per-process
+valid:
+  - 'import { createStore } from "./store/index.ts";'
+invalid:
+  - 'const engine = await openEngine({ engine: "local", url: "memory://" });'
+  - 'import { engine } from "@sabi/core/db";'

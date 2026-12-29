@@ -1,8 +1,9 @@
 import type { RejectedWrite } from "@sabi/core/db/base";
 import { DatabaseUnavailableError } from "@sabi/core/errors";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import type { Transaction } from "../../src/schemas/data.ts";
+import { openEngine } from "../../src/store/engine.ts";
 import { applyTransactions } from "../../src/store/transactions.ts";
 
 const transactions: Transaction[] = [
@@ -31,12 +32,14 @@ describe("a transaction that fails", () => {
       ],
     },
   ])("$name", async ({ error, status, kept }) => {
+    const engine = await openEngine({ engine: "local", url: "memory://" });
+    onTestFinished(async () => engine.close());
     const rejected: RejectedWrite[] = [];
     const transaction = async (): Promise<never> => {
       throw error;
     };
     const results = await applyTransactions(
-      { transaction, addRejectedWrite: async (write) => void rejected.push(write) },
+      { ...engine, transaction, addRejectedWrite: async (write) => void rejected.push(write) },
       transactions,
     );
     expect(results).toMatchObject([{ status }, { status: "not_attempted" }]);

@@ -1,28 +1,38 @@
 /**
- * The data access layer: everything that the routes can do with stored data.
+ * The store is the data access layer of the server. Routes read and write all stored data through
+ * it.
  * @module
  */
-import { engine as openEngine } from "@sabi/core/db";
+import type { SaveParams } from "@sabi/core/db/base";
+import type { Snapshot } from "@sabi/core/models/snapshot";
 
-import { config } from "../config.ts";
-import type { Transaction } from "../schemas/data.ts";
+import type { Transaction, TransactionResult } from "../schemas/data.ts";
+import { openEngine, type EngineOptions } from "./engine.ts";
 import { applyTransactions } from "./transactions.ts";
 
-const engine = await openEngine({ engine: config.DATABASE_ENGINE, url: config.DATABASE_URL });
-if (engine.engine === "powersync") {
-  throw new Error("the PowerSync engine runs only in a browser");
-}
-const { instanceId, load, save, close, transaction, addRejectedWrite } = engine;
+export type Store = {
+  readonly instanceId: string;
+  readonly load: () => Promise<Snapshot>;
+  readonly save: (params: SaveParams) => Promise<void>;
+  readonly apply: (transactions: readonly Transaction[]) => Promise<TransactionResult[]>;
+  readonly close: () => Promise<void>;
+};
 
-export type Store = ReturnType<typeof createStore>;
+let store: Promise<Store> | null = null;
 
-export function createStore() {
+async function openStore(options: EngineOptions): Promise<Store> {
+  const engine = await openEngine(options);
   return {
-    instanceId,
-    load,
-    save,
-    close,
-    apply: async (transactions: readonly Transaction[]) =>
-      applyTransactions({ transaction, addRejectedWrite }, transactions),
+    instanceId: engine.instanceId,
+    load: engine.load,
+    save: engine.save,
+    apply: async (transactions) => applyTransactions(engine, transactions),
+    close: engine.close,
   };
+}
+
+/** Opens the engine on the first call. Later calls return the same store and ignore the argument. */
+export async function createStore(engine: EngineOptions): Promise<Store> {
+  store ??= openStore(engine);
+  return store;
 }

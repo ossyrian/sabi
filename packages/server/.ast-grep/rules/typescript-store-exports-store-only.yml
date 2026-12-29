@@ -2,21 +2,13 @@ id: typescript-store-exports-store-only
 language: typescript
 severity: error
 message: >-
-  store/index.ts exports createStore() and the type Store. Keep the engine and
-  everything else private to the module, or in a file of its own beside it.
+  store/index.ts exports createStore() and the type Store. The store and its
+  engine exist once for each process, so keep both private to the module.
 rule:
   kind: export_statement
   not:
-    has:
-      field: declaration
-      any:
-        - kind: function_declaration
-          has:
-            field: name
-            regex: ^createStore$
-        - kind: type_alias_declaration
-          has:
-            field: name
-            regex: ^Store$
+    any:
+      - regex: ^export async function createStore\b
+      - regex: ^export type Store\b
 files:
   - "src/store/index.ts"

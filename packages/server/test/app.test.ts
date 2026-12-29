@@ -48,7 +48,8 @@ let app: AppType;
 
 beforeEach(async () => {
   vi.resetModules();
-  store = (await import("../src/store/index.ts")).createStore();
+  const { createStore } = await import("../src/store/index.ts");
+  store = await createStore({ engine: "local", url: "memory://" });
   app = createApp({ config, store });
   onTestFinished(async () => store.close());
 });

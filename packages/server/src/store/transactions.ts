@@ -1,14 +1,13 @@
 /**
- * Applies the transactions that a device uploads, and gives PowerSync one result for each.
- * https://docs.powersync.com/handling-writes/write-path/build-your-own-write-endpoint
+ * A transaction is a group of changes that a device made together while it used its local
+ * database. This module writes uploaded transactions to the database of the server and returns one
+ * result for each.
  * @module
  */
 import type { PostgresEngine, Rows } from "@sabi/core/db/postgres/base";
 import { DatabaseUnavailableError, RejectedRowError } from "@sabi/core/errors";
 
 import type { Change, Transaction, TransactionResult } from "../schemas/data.ts";
-
-type Engine = Pick<PostgresEngine, "transaction" | "addRejectedWrite">;
 
 type Rejection = { readonly error_code: string; readonly message: string };
 
@@ -19,7 +18,7 @@ function explainRejection(error: unknown): Rejection {
 }
 
 type FailedTransaction = {
-  readonly engine: Engine;
+  readonly engine: PostgresEngine;
   readonly transaction: Transaction;
   readonly index: number;
 };
@@ -62,7 +61,7 @@ async function applyChange(rows: Rows, change: Change): Promise<void> {
 }
 
 async function applyTransaction(
-  engine: Engine,
+  engine: PostgresEngine,
   transaction: Transaction,
 ): Promise<TransactionResult> {
   let index = 0;
@@ -80,7 +79,7 @@ async function applyTransaction(
 }
 
 export async function applyTransactions(
-  engine: Engine,
+  engine: PostgresEngine,
   transactions: readonly Transaction[],
 ): Promise<TransactionResult[]> {
   const results: TransactionResult[] = [];

@@ -30,15 +30,15 @@ repos:
         files: ^(\.ast-grep/rules/.*|packages/core/(.*\.(ts)|sgconfig\.yml|\.ast-grep/.*))$
 
       - id: ast-grep-server
-        name: ast-grep (apps/server)
+        name: ast-grep (packages/server)
         language: system
         entry: pnpm --filter @sabi/server rules
         pass_filenames: false
-        files: ^(\.ast-grep/rules/.*|apps/server/(.*\.(ts)|sgconfig\.yml|\.ast-grep/.*))$
+        files: ^(\.ast-grep/rules/.*|packages/server/(.*\.(ts)|sgconfig\.yml|\.ast-grep/.*))$
 
       - id: ast-grep-pwa
-        name: ast-grep (apps/pwa)
+        name: ast-grep (packages/pwa)
         language: system
         entry: pnpm --filter @sabi/pwa rules
         pass_filenames: false
-        files: ^(\.ast-grep/rules/.*|apps/pwa/(.*\.(ts|svelte|css)|sgconfig\.yml|\.ast-grep/.*))$
+        files: ^(\.ast-grep/rules/.*|packages/pwa/(.*\.(ts|svelte|css)|sgconfig\.yml|\.ast-grep/.*))$

@@ -1,0 +1,9 @@
+id: typescript-exported-errors-in-errors
+valid:
+  - |
+    class ProgressionError extends Error {}
+  - |
+    export class LiveQuery {}
+invalid:
+  - |
+    export class ServerError extends Error {}

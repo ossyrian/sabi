@@ -1,7 +1,7 @@
-import type { Exercise } from "@sabi/core/types/exercise";
-import type { PlannedSession, Program } from "@sabi/core/types/program";
-import type { Progression } from "@sabi/core/types/progression";
-import type { Snapshot } from "@sabi/core/types/snapshot";
+import type { Exercise } from "@sabi/core/models/exercise";
+import type { PlannedSession, Program } from "@sabi/core/models/program";
+import type { Progression } from "@sabi/core/models/progression";
+import type { Snapshot } from "@sabi/core/models/snapshot";
 
 export const CREATED_AT = "2026-01-05T09:00:00.000Z";
 
@@ -89,15 +89,6 @@ export const upperLower: Program = {
 };
 
 export const snapshot: Snapshot = {
-  rejected_writes: [
-    {
-      id: "rejected",
-      error_code: "INVALID_DATA",
-      message: "/name must match",
-      operations: '[{"op":"DELETE","table":"sets","id":"x"}]',
-      rejected_at: CREATED_AT,
-    },
-  ],
   muscle_groups: [{ id: "neck", name: "Neck", created_at: CREATED_AT }],
   exercises: [benchPress, row],
   progressions: [doubleProgression],

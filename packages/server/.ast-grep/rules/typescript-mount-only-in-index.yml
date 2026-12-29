@@ -1,0 +1,18 @@
+id: typescript-mount-only-in-index
+language: typescript
+severity: error
+message: >-
+  Only app.ts and an index.ts in routes/ mount other routers.
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: member_expression
+    has:
+      field: property
+      regex: ^route$
+files:
+  - "src/**"
+ignores:
+  - "src/app.ts"
+  - "src/routes/**/index.ts"

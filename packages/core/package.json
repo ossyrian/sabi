@@ -5,17 +5,14 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./postgres": "./src/db/engines/postgres/engine.ts",
-    "./postgres/tables": "./src/db/engines/postgres/tables.ts",
-    "./powersync": "./src/db/engines/powersync/engine.ts",
-    "./powersync/tables": "./src/db/engines/powersync/tables.ts",
-    "./db/engine": "./src/db/engine.ts",
-    "./api/*": "./src/api/*.ts",
-    "./errors/*": "./src/errors/*.ts",
-    "./io/*": "./src/io/*.ts",
-    "./snapshot/*": "./src/snapshot/*.ts",
-    "./types/*": "./src/types/*.ts",
-    "./fixture": "./test/fixture.ts"
+    "./db": "./src/db/index.ts",
+    "./db/postgres/base": "./src/db/engines/postgres/base.ts",
+    "./errors": "./src/errors.ts",
+    "./db/powersync/tables": "./src/db/engines/powersync/tables.ts",
+    "./codecs/*": "./src/codecs/*.ts",
+    "./models/*": "./src/models/*.ts",
+    "./fixture": "./test/fixture.ts",
+    "./fixture/powersync": "./test/powersync.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -31,8 +28,7 @@
     "fflate": "^0.8.4",
     "papaparse": "^5.7.2",
     "pg": "^8.23.1",
-    "typebox": "^1.4.12",
-    "yaml": "^2.9.1"
+    "typebox": "^1.4.12"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

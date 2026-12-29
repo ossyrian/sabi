@@ -1,0 +1,16 @@
+id: typescript-app-only-composes
+language: typescript
+severity: error
+message: >-
+  app.ts only puts the parts of the server together. Move this logic to the
+  directory that names its job, and mount or call it here.
+rule:
+  any:
+    - kind: arrow_function
+    - kind: function_expression
+    - kind: if_statement
+    - kind: ternary_expression
+    - kind: try_statement
+    - kind: class_declaration
+files:
+  - "src/app.ts"

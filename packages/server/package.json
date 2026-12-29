@@ -1,0 +1,28 @@
+{
+  "name": "@sabi/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./app": "./src/app.ts"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "rules": "ast-grep test --skip-snapshot-tests && ast-grep scan"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@sabi/core": "workspace:*",
+    "hono": "^5.0.6",
+    "jose": "^6.3.1",
+    "typebox": "^1.4.12"
+  },
+  "devDependencies": {
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^26.6.12",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

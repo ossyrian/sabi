@@ -1,0 +1,12 @@
+id: typescript-models-are-named-models
+language: typescript
+severity: error
+message: >-
+  In models/, call it a model and not a schema, such as ExerciseModel.
+rule:
+  kind: variable_declarator
+  has:
+    field: name
+    regex: Schema$
+files:
+  - "src/models/**"

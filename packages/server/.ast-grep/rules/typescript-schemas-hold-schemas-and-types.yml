@@ -1,0 +1,53 @@
+id: typescript-schemas-hold-schemas-and-types
+language: typescript
+severity: error
+message: >-
+  schemas/ holds the TypeBox schemas of what the API receives and sends, and their
+  types. Put code that runs in routes/ or store/.
+rule:
+  any:
+    - kind: import_statement
+    - kind: export_statement
+    - kind: expression_statement
+    - kind: lexical_declaration
+    - kind: variable_declaration
+    - kind: function_declaration
+    - kind: generator_function_declaration
+    - kind: class_declaration
+    - kind: abstract_class_declaration
+    - kind: enum_declaration
+    - kind: ambient_declaration
+    - kind: statement_block
+    - kind: if_statement
+    - kind: for_statement
+    - kind: for_in_statement
+    - kind: try_statement
+  inside:
+    kind: program
+  not:
+    any:
+      - kind: import_statement
+      - matches: model
+      - kind: export_statement
+        has:
+          field: declaration
+          matches: model
+utils:
+  model:
+    any:
+      - kind: interface_declaration
+      - kind: type_alias_declaration
+      - kind: lexical_declaration
+        regex: ^const\b
+        not:
+          has:
+            kind: variable_declarator
+            not:
+              has:
+                field: value
+                kind: call_expression
+                has:
+                  field: function
+                  regex: ^Type\.\w+(<|$)
+files:
+  - "src/schemas/**"

@@ -1,0 +1,6 @@
+id: typescript-db-base-knows-no-backend
+valid:
+  - "export interface Engine { load(): Promise<Snapshot> }"
+invalid:
+  - "export type PostgresEngine = Engine;"
+  - 'export type LocalBackendOptions = { engine: "local" };'

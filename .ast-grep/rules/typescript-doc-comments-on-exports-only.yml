@@ -5,12 +5,16 @@ message: >-
   Doc comments are for exported API. Name this declaration so it explains
   itself, and delete the comment. If the comment says what the signature
   cannot, such as units, ranges, side effects or errors, export the
-  declaration or move that fact into a type.
+  declaration or move that fact into a type. A short comment with @module at
+  the top of a file may say what the module is for.
 rule:
   kind: comment
   regex: ^/\*\*
   not:
-    regex: ^/\*\*\s*@(jsx|jsxImportSource|jsxRuntime|vitest-environment|jest-environment)\b
+    any:
+      - regex: ^/\*\*\s*@(jsx|jsxImportSource|jsxRuntime|vitest-environment|jest-environment)\b
+      - regex: "@module\\s*\\*/$"
+        nthChild: 1
   inside:
     kind: program
   precedes:

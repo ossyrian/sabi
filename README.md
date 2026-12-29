@@ -44,12 +44,12 @@ writes the same files:
 curl -H "Authorization: Bearer $SABI_ACCESS_TOKEN" \
   "http://localhost:8787/api/export?format=jsonl" -o sabi.jsonl
 curl -H "Authorization: Bearer $SABI_ACCESS_TOKEN" \
-  --data-binary @sabi.jsonl http://localhost:8787/api/import
+  -F file=@sabi.jsonl http://localhost:8787/api/import
 ```
 
 ## Edit the text of the app
 
-All text is in `apps/pwa/copy.yaml`, grouped by the screen it appears on.
+All text is in `packages/pwa/copy.yaml`, grouped by the screen it appears on.
 
 ## Test
 

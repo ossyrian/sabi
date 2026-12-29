@@ -2,11 +2,15 @@ id: typescript-no-loose-modules
 language: typescript
 severity: error
 message: >-
-  Put this module in the directory that names its job. If none fits, the module
-  either has two jobs or needs a new directory with a name of its own.
+  src/ holds only db/, codecs/, models/ and errors.ts.
+  Put this module in the one that names its job. A new directory needs a
+  decision in docs/intent first, and then a line in this rule.
 rule:
   kind: program
 files:
   - "src/**"
 ignores:
-  - "src/*/**"
+  - "src/db/**"
+  - "src/codecs/**"
+  - "src/models/**"
+  - "src/errors.ts"

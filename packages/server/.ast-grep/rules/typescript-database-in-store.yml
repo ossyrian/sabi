@@ -1,0 +1,15 @@
+id: typescript-database-in-store
+language: typescript
+severity: error
+message: >-
+  store/ is the only code that uses the engine. Take a
+  Store from store/index.ts here, and call it.
+rule:
+  kind: string
+  regex: ^.@sabi/core/(db(/.*)?|errors).$
+  inside:
+    kind: import_statement
+files:
+  - "src/**"
+ignores:
+  - "src/store/**"

@@ -1,21 +1,33 @@
-import { fileURLToPath } from "node:url";
-
-import { getTableColumns, getTableName, sql } from "drizzle-orm";
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { boolean, check, pgTable, text, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
-import pg from "pg";
+/**
+ * The engine for any database that speaks Postgres. The `postgres` and `local` backends share it.
+ * @module
+ */
+import { DrizzleQueryError, eq, getTableColumns, getTableName, sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  pgTable,
+  text,
+  type PgColumn,
+  type PgDatabase,
+  type PgQueryResultHKT,
+  type PgTable,
+} from "drizzle-orm/pg-core";
+import Type from "typebox";
 import { Value } from "typebox/value";
 
-import { snapshotSchema, type Snapshot } from "../../../types/snapshot.ts";
-import type { Engine, ExistingRows } from "../../engine.ts";
+import { DatabaseUnavailableError, RejectedRowError } from "../../../errors.ts";
+import { SnapshotModel } from "../../../models/snapshot.ts";
+import type { ExistingRows, SaveParams } from "../base.ts";
+import type { PostgresEngine, Rows } from "./base.ts";
+import { decodeColumns, decodeRow, requireTrainingTable } from "./columns.ts";
 import * as tables from "./tables.ts";
 
 type RowTable = PgTable & { readonly id: PgColumn };
 
-const TABLES = Object.values<RowTable>(tables);
+const { rejectedWrites, ...trainingTables } = tables;
+const TABLES = Object.values<RowTable>(trainingTables);
 const ROWS_PER_INSERT = 500;
-const MIGRATIONS = fileURLToPath(new URL("./migrations", import.meta.url));
 
 export const sabiInstance = pgTable(
   "sabi_instance",
@@ -28,18 +40,67 @@ export const sabiInstance = pgTable(
   (table) => [check("sabi_instance_singleton_check", sql`${table.singleton}`)],
 );
 
-export type PostgresEngine = Engine & {
-  readonly instanceId: string;
-  transact<Result>(work: (transaction: NodePgDatabase) => Promise<Result>): Promise<Result>;
-  close(): Promise<void>;
+type PostgresTransaction = PgDatabase<PgQueryResultHKT>;
+
+type Connection = {
+  readonly transact: <Result>(
+    work: (transaction: PostgresTransaction) => Promise<Result>,
+  ) => Promise<Result>;
+  readonly close: () => Promise<void>;
 };
 
-function logLostConnection(error: Error): void {
-  console.error("lost a database connection:", error.message);
+const PermanentErrorSchema = Type.Object({
+  code: Type.String({ pattern: "^(?!E[A-Z_]+$|08|40|53|57|58)" }),
+  message: Type.String(),
+});
+
+function classifyDriverError(cause: unknown): Error {
+  return Value.Check(PermanentErrorSchema, cause)
+    ? new RejectedRowError(cause.message, { cause })
+    : new DatabaseUnavailableError(String(cause), { cause });
 }
 
-async function prepareDatabase(database: NodePgDatabase): Promise<string> {
-  await migrate(database, { migrationsFolder: MIGRATIONS });
+function hideDriverError(error: unknown): unknown {
+  return error instanceof DrizzleQueryError ? classifyDriverError(error.cause) : error;
+}
+
+function findTable(name: string, candidates: readonly RowTable[]): RowTable {
+  const [table] = candidates.filter((candidate) => getTableName(candidate) === name);
+  if (!table) {
+    throw new RejectedRowError(`unknown table: ${name}`);
+  }
+  return table;
+}
+
+function openRows(database: PostgresTransaction): Rows {
+  return {
+    upsert: async ({ table: name, id, cells }) => {
+      const trainingTable = requireTrainingTable(name);
+      const table = findTable(trainingTable, TABLES);
+      await database
+        .insert(table)
+        .values(decodeRow(trainingTable, { ...cells, id }))
+        .onConflictDoUpdate({
+          target: table.id,
+          set: decodeColumns(trainingTable, { ...cells, id }),
+        });
+    },
+    update: async ({ table: name, id, cells }) => {
+      const trainingTable = requireTrainingTable(name);
+      const table = findTable(trainingTable, TABLES);
+      await database
+        .update(table)
+        .set(decodeColumns(trainingTable, { ...cells, id }))
+        .where(eq(table.id, id));
+    },
+    delete: async ({ table: name, id }) => {
+      const table = findTable(name, [...TABLES, rejectedWrites]);
+      await database.delete(table).where(eq(table.id, id));
+    },
+  };
+}
+
+async function readInstanceId(database: PostgresTransaction): Promise<string> {
   await database.insert(sabiInstance).values({}).onConflictDoNothing();
   const [instance] = await database.select().from(sabiInstance);
   if (!instance) {
@@ -54,7 +115,7 @@ type SaveRowsParams = {
   readonly existing: ExistingRows;
 };
 
-async function saveBatch(database: NodePgDatabase, params: SaveRowsParams): Promise<void> {
+async function saveBatch(database: PostgresTransaction, params: SaveRowsParams): Promise<void> {
   const { table, rows, existing } = params;
   const insert = database.insert(table).values([...rows]);
   const replaced = Object.keys(getTableColumns(table)).map(
@@ -65,37 +126,38 @@ async function saveBatch(database: NodePgDatabase, params: SaveRowsParams): Prom
     : insert.onConflictDoUpdate({ target: table.id, set: Object.fromEntries(replaced) }));
 }
 
-async function saveRows(database: NodePgDatabase, params: SaveRowsParams): Promise<void> {
+async function saveRows(database: PostgresTransaction, params: SaveRowsParams): Promise<void> {
   for (let at = 0; at < params.rows.length; at += ROWS_PER_INSERT) {
     const rows = params.rows.slice(at, at + ROWS_PER_INSERT);
     await saveBatch(database, { ...params, rows });
   }
 }
 
-function rowsOf(snapshot: Snapshot, table: RowTable): readonly object[] {
+function rowsOf(snapshot: SaveParams["snapshot"], table: RowTable): readonly object[] {
   const rows: Readonly<Record<string, readonly object[]>> = snapshot;
   return rows[getTableName(table)] ?? [];
 }
 
-export async function openPostgres(url: string): Promise<PostgresEngine> {
-  const pool = new pg.Pool({ connectionString: url });
-  pool.on("error", logLostConnection);
-  pool.on("connect", (client) => client.on("error", logLostConnection));
-  const instanceId = await prepareDatabase(drizzle(pool));
-
-  const transact: PostgresEngine["transact"] = async (work) => {
-    const client = await pool.connect();
+export async function createEngine(
+  database: PostgresTransaction,
+  connection: Connection,
+): Promise<PostgresEngine> {
+  const transact: Connection["transact"] = async (work) => {
     try {
-      return await drizzle(client).transaction(work, { isolationLevel: "repeatable read" });
-    } finally {
-      client.release();
+      return await connection.transact(work);
+    } catch (error) {
+      throw hideDriverError(error);
     }
   };
-
   return {
-    instanceId,
-    transact,
-    close: async () => pool.end(),
+    close: connection.close,
+    transaction: async (work) => transact(async (transaction) => work(openRows(transaction))),
+    addRejectedWrite: async (rejected) =>
+      transact(async (transaction) => {
+        await transaction.insert(rejectedWrites).values(rejected);
+      }),
+    dialect: "postgres",
+    instanceId: await readInstanceId(database),
 
     load: async () =>
       transact(async (transaction) => {
@@ -103,7 +165,7 @@ export async function openPostgres(url: string): Promise<PostgresEngine> {
         for (const table of TABLES) {
           rows[getTableName(table)] = await transaction.select().from(table).orderBy(table.id);
         }
-        return Value.Parse(snapshotSchema, rows);
+        return Value.Parse(SnapshotModel, rows);
       }),
 
     save: async ({ snapshot, existing }) =>

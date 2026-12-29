@@ -1,42 +1,33 @@
+/**
+ * The engine for the app's own database: SQLite in the browser, which PowerSync syncs.
+ * @module
+ */
 import type { CommonPowerSyncDatabase } from "@powersync/common";
 import {
   DrizzleAppSchema,
   wrapPowerSyncWithDrizzle,
   type PowerSyncSQLiteDatabase,
 } from "@powersync/drizzle-driver";
-import { PowerSyncDatabase, WASQLiteVFS } from "@powersync/web";
-import { eq, getTableName, inArray, type Query } from "drizzle-orm";
+import { eq, getTableName, inArray } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { Value } from "typebox/value";
 
-import { toError } from "../../../errors/explain-error.ts";
-import { snapshotSchema, type Snapshot } from "../../../types/snapshot.ts";
-import type { Engine, ExistingRows } from "../../engine.ts";
-import { PowerSyncSync } from "./sync.ts";
+import { SnapshotModel } from "../../../models/snapshot.ts";
+import type { ExistingRows, SaveParams } from "../base.ts";
+import type { PowerSyncEngine } from "./base.ts";
 import * as tables from "./tables.ts";
 
 type RowTable = SQLiteTable & { readonly id: SQLiteColumn };
 
 const ROWS_PER_INSERT = 500;
-const TABLES = Object.values<RowTable>(tables);
+const { rejectedWrites: _rejectedWrites, ...trainingTables } = tables;
+const TABLES = Object.values<RowTable>(trainingTables);
 
 export const powerSyncSchema = new DrizzleAppSchema(tables);
 
-export type Transaction = Parameters<Parameters<PowerSyncSQLiteDatabase["transaction"]>[0]>[0];
+type Transaction = Parameters<Parameters<PowerSyncSQLiteDatabase["transaction"]>[0]>[0];
 
-export type WatchParams<Row> = {
-  readonly query: { toSQL(): Query; execute(): Promise<Row[]> };
-  readonly onRows: (rows: readonly Row[]) => void;
-  readonly onError: (error: Error) => void;
-};
-
-export type PowerSyncEngine = Engine & {
-  watch<Row>(params: WatchParams<Row>): () => void;
-  readonly database: PowerSyncSQLiteDatabase;
-  readonly sync: PowerSyncSync;
-};
-
-export type SaveRowsParams = {
+type SaveRowsParams = {
   readonly table: RowTable;
   readonly rows: readonly { readonly id: string }[];
   readonly existing: ExistingRows;
@@ -70,30 +61,28 @@ async function saveBatch(transaction: Transaction, params: SaveRowsParams): Prom
   }
 }
 
-export async function saveRows(transaction: Transaction, params: SaveRowsParams): Promise<void> {
+async function saveRows(transaction: Transaction, params: SaveRowsParams): Promise<void> {
   for (let at = 0; at < params.rows.length; at += ROWS_PER_INSERT) {
     const rows = params.rows.slice(at, at + ROWS_PER_INSERT);
     await saveBatch(transaction, { ...params, rows });
   }
 }
 
-function rowsOf(snapshot: Snapshot, table: RowTable): SaveRowsParams["rows"] {
+function rowsOf(snapshot: SaveParams["snapshot"], table: RowTable): SaveRowsParams["rows"] {
   const rows: Readonly<Record<string, SaveRowsParams["rows"]>> = snapshot;
   return rows[getTableName(table)] ?? [];
 }
 
-export function createPowerSyncEngine(powerSync: CommonPowerSyncDatabase): PowerSyncEngine {
+export function createEngine(powerSync: CommonPowerSyncDatabase): PowerSyncEngine {
   const database = wrapPowerSyncWithDrizzle(powerSync);
   return {
+    dialect: "sqlite",
     database,
-    sync: new PowerSyncSync(powerSync),
+    powerSync,
 
     watch: ({ query, onRows, onError }) => {
       const subscription = new AbortController();
       const { signal } = subscription;
-      const reportError = (thrown: unknown): void => {
-        onError(toError(thrown));
-      };
       const publish: typeof onRows = (rows) => {
         if (!signal.aborted) {
           onRows(rows);
@@ -103,17 +92,17 @@ export function createPowerSyncEngine(powerSync: CommonPowerSyncDatabase): Power
         try {
           publish(await query.execute());
         } catch (error) {
-          reportError(error);
+          onError(error);
         }
       };
       const listen = async (): Promise<void> => {
         try {
           const { sql, params } = query.toSQL();
           const watched = await powerSync.resolveTables(sql, params);
-          const handler = { onChange: readRows, onError: reportError };
+          const handler = { onChange: readRows, onError };
           powerSync.onChange(handler, { tables: watched, signal, triggerImmediate: true });
         } catch (error) {
-          reportError(error);
+          onError(error);
         }
       };
       void listen();
@@ -128,7 +117,7 @@ export function createPowerSyncEngine(powerSync: CommonPowerSyncDatabase): Power
         for (const table of TABLES) {
           rows[getTableName(table)] = await transaction.select().from(table).orderBy(table.id);
         }
-        return Value.Parse(snapshotSchema, rows);
+        return Value.Parse(SnapshotModel, rows);
       }),
 
     save: async ({ snapshot, existing }) =>
@@ -138,13 +127,4 @@ export function createPowerSyncEngine(powerSync: CommonPowerSyncDatabase): Power
         }
       }),
   };
-}
-
-export function openPowerSync(): PowerSyncEngine {
-  return createPowerSyncEngine(
-    new PowerSyncDatabase({
-      schema: powerSyncSchema,
-      database: { dbFilename: "sabi.db", vfs: WASQLiteVFS.IDBBatchAtomicVFS },
-    }),
-  );
 }

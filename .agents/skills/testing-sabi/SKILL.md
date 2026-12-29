@@ -18,7 +18,8 @@ because they kept their values when the save was lost.
 
 ## Use the real thing
 
-- Both engines run the same contract tests. Add a case there, not to one engine.
+- Every engine runs the same tests in `packages/core/test/db`. Add a case there, not to one engine.
+- The `local` engine is Postgres in memory. Use it where a test needs a database but not a network.
 - A change to sync, uploads, the API, the engines or the Docker setup also needs the sync tests. The
   README says how to run them. `pnpm test` and `pnpm e2e` do not include them.
 - Start the stack under its own project name with `docker compose -p`, and remove it with its volume

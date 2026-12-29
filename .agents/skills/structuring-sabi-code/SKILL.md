@@ -1,45 +1,42 @@
 ---
 name: structuring-sabi-code
-description: Decides where Sabi code goes, what it is named and how many layers it has. Use when you add, move or rename a module, directory, type, interface, engine, adapter or wrapper, when you write a comment that warns the caller, or when someone asks what a piece of Sabi code is for.
+description: Decides where Sabi code goes, what it is named and how a structure decision becomes an ast-grep rule. Use when you add, move or rename a module, directory, package, type, engine, codec, route or middleware, when an ast-grep structure rule fails, or when someone asks what a piece of Sabi code is for.
 ---
 
 # Structuring Sabi code
 
-The directory tree is the first thing that a reader sees. It has to say what each part is for without
-any prose. `pnpm check` rejects some wrong imports and loose files, but it cannot tell whether a
-module is in the right place.
+`docs/intent/0003_project_structure.md` says what each directory holds. The ast-grep rules in
+`.ast-grep/` and `packages/*/.ast-grep/` enforce it, and their messages say where the code goes. This
+skill covers what a rule cannot check.
 
-## Where a module goes
+## When a rule rejects your file
 
-- Name a directory for one job. If you need "and" to describe it, split it.
-- Code that only the app or only the server uses belongs to that app, not to `packages/core`.
-- Core owns database connections and transactions. The apps do not manage them.
-- Siblings that share a prefix are a directory: `postgres-setup.ts` is `postgres/setup.ts`.
-- Do not mix kinds. Schemas do not sit beside routes, and wording does not sit beside state.
-- Reading and writing a format does not know about the screen. It reports a problem as a code, and
-  `wording/` turns the code into text.
+Move the code. Change a rule only when the decision in `docs/intent` changed. A new directory needs
+the user's agreement first.
 
-When you fix one misplaced module, look for the same mistake in the other directories.
+## When the structure changes
+
+Change the rule in the same edit, and break it on purpose once to see it fail. A rule that lists
+files by path also needs a look after every move: a rule that matches no file always passes.
+
+## Where the code belongs
+
+- A route handler reads the request and calls `store/`. If it decides what to write, move that part.
+- Use a factory only when there is a choice to make. `engine()` picks a backend. There is one `Store`,
+  so it is a class.
+- Code that one package uses belongs to that package, not to `packages/core`.
+- The server is the API. The app gets its types from `AppType` with Hono's client. Do not write the
+  paths or the messages a second time.
+
+## Docstrings
+
+Start a module with a short `@module` docstring when its name does not say enough, such as what a
+shared file is for. Leave it out when it would repeat the name.
 
 ## Names
 
-- Where the object is already clear, use the verb: `engine.read`, not `engine.readRows`. Name the
-  object only when it is a different one.
-- Do not give two types the same name.
-- A name says what the thing is for. A reader could not tell what `protocol.ts` held.
-
-## Layers
-
-- Each layer has to change something. Remove a method that only passes its arguments on.
-- Do not copy a library's types to avoid loading it. `import type` disappears at build time.
-- When someone asks what your code does, or why a type exists, treat it as a defect. Simplify the
-  code before you explain it.
-
-## Hazards
-
-If a comment tells the caller what to avoid, make the mistake impossible instead, with a type, an API
-or a test. Then search for callers that already make it.
-
-Example: a comment said to change the stored row, not the copy on screen. The exercise editor saved
-the copy on screen, so quick edits undid each other. Now `rows.change` always reads the stored row
-first.
+- A name says the job. If you have to explain a name to the user, change the name.
+- A name that ends in `Model` is a domain entity: something that a person training would name. A
+  record that sync, the database or a file format needs is not one.
+- Do not name a file after how it is built, such as `batches`, or after an abstract idea, such as
+  `contract`.

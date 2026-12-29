@@ -1,0 +1,25 @@
+id: typescript-schemas-in-schemas
+language: typescript
+severity: error
+message: >-
+  Define the schema of a request or a response in schemas/, in the file with the
+  same name as its route, and import it here.
+rule:
+  kind: variable_declarator
+  has:
+    field: value
+    kind: call_expression
+    has:
+      field: function
+      regex: ^Type\.
+  inside:
+    kind: lexical_declaration
+    inside:
+      any:
+        - kind: program
+        - kind: export_statement
+files:
+  - "src/**"
+ignores:
+  - "src/schemas/**"
+  - "src/config.ts"

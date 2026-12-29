@@ -1,0 +1,6 @@
+id: typescript-models-are-named-models
+valid:
+  - "export const ExerciseModel = Type.Object({});"
+  - "export const Timestamp = Type.String();"
+invalid:
+  - "export const ExerciseSchema = Type.Object({});"

@@ -1,0 +1,11 @@
+id: typescript-database-in-store
+valid:
+  - |
+    import type { Store } from "./store/index.ts";
+  - |
+    import { jsonl } from "@sabi/core/codecs/jsonl";
+invalid:
+  - |
+    import { engine } from "@sabi/core/db";
+  - |
+    import type { Rows } from "@sabi/core/db/postgres/base";

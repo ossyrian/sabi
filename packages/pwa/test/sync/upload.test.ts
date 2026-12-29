@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+
+import { openTestPowerSync } from "@sabi/core/fixture/powersync";
+
+import type { CrudTransaction, TransactionResult } from "../../src/sync/server-client.ts";
+import { uploadTransactions } from "../../src/sync/upload.ts";
+
+type LocalDatabase = ReturnType<typeof openTestPowerSync>;
+
+const success: TransactionResult = { status: "success" };
+const notAttempted: TransactionResult = { status: "not_attempted" };
+const retryable: TransactionResult = { status: "retryable_error", message: "database is down" };
+
+function fatal(requiresClientHandling: boolean): TransactionResult {
+  return {
+    status: "fatal_error",
+    requires_client_handling: requiresClientHandling,
+    failed_operation: { error_code: "INVALID_DATA" },
+  };
+}
+
+async function openWith(transactionSizes: readonly number[]): Promise<LocalDatabase> {
+  const database = openTestPowerSync();
+  for (const [index, size] of transactionSizes.entries()) {
+    await database.execute(
+      "insert into sets (id, position) select ? || value, value from json_each(?)",
+      [`${index}-`, JSON.stringify([...Array(size).keys()])],
+    );
+  }
+  return database;
+}
+
+async function countQueued(database: LocalDatabase): Promise<number> {
+  return (await database.getUploadQueueStats()).count;
+}
+
+describe("uploadTransactions", () => {
+  it.each([
+    { name: "keeps each local transaction together", sizes: [2, 1, 3], expected: [2, 1, 3] },
+    { name: "never splits a large transaction", sizes: [900, 1], expected: [900] },
+    { name: "sends at most 50 at a time", sizes: Array(60).fill(1), expected: Array(50).fill(1) },
+  ])("$name", async ({ sizes, expected }) => {
+    const database = await openWith(sizes);
+    const sent: CrudTransaction[] = [];
+    await uploadTransactions(database, async (transactions) => {
+      sent.push(...transactions);
+      return transactions.map(() => success);
+    });
+    expect(sent.map(({ crud }) => crud.length)).toEqual(expected);
+    expect(await countQueued(database)).toBe(sizes.length - expected.length);
+  });
+
+  it.each([
+    { name: "a rejected transaction", results: [success, fatal(false), notAttempted], left: 1 },
+    { name: "every accepted transaction", results: [success, success, success], left: 0 },
+  ])("removes $name from the queue", async ({ results, left }) => {
+    const database = await openWith([1, 1, 1]);
+    await uploadTransactions(database, async () => results);
+    expect(await countQueued(database)).toBe(left);
+  });
+
+  it.each([
+    { name: "a failure that can pass", results: [success, retryable, notAttempted], left: 2 },
+    { name: "one that needs a decision", results: [success, fatal(true), notAttempted], left: 2 },
+    { name: "an answer that does not match", results: [success], left: 3 },
+  ])("keeps what follows $name, and tries again", async ({ results, left }) => {
+    const database = await openWith([1, 1, 1]);
+    await expect(uploadTransactions(database, async () => results)).rejects.toThrow();
+    expect(await countQueued(database)).toBe(left);
+  });
+});

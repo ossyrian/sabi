@@ -198,14 +198,72 @@ importers:
         specifier: ^7.0.2009
         version: 7.0.2009
 
-  apps/pwa:
+  packages/core:
     dependencies:
-      '@sabi/core':
-        specifier: workspace:*
-        version: link:../../packages/core
+      '@powersync/common':
+        specifier: ^2.5.1
+        version: 2.5.1
+      '@powersync/drizzle-driver':
+        specifier: ^0.8.0
+        version: 0.8.0(@powersync/common@2.5.1)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1))
+      '@powersync/web':
+        specifier: ^2.7.2
+        version: 2.7.2(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
+      papaparse:
+        specifier: ^5.7.2
+        version: 5.7.2
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      typebox:
+        specifier: ^1.4.12
+        version: 1.4.12
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.4
+        version: 0.6.4
+      '@electric-sql/pglite-socket':
+        specifier: ^0.3.5
+        version: 0.3.5(@electric-sql/pglite-age@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_hashids@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_ivm@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_textsearch@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_uuidv7@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pgtap@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pgvector@0.2.0(@electric-sql/pglite@0.6.4))(@electric-sql/pglite@0.6.4)
+      '@powersync/node':
+        specifier: ^1.4.1
+        version: 1.4.1(@powersync/common@2.5.1)
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      '@types/papaparse':
+        specifier: ^5.5.3
+        version: 5.5.3
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      drizzle-kit:
+        specifier: ^0.31.11
+        version: 0.31.11
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/pwa:
+    dependencies:
+      '@sabi/core':
+        specifier: workspace:*
+        version: link:../core
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)
+      hono:
+        specifier: ^5.0.6
+        version: 5.0.6
       jsep:
         specifier: ^1.6.0
         version: 1.6.0
@@ -219,6 +277,9 @@ importers:
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
+      '@sabi/server':
+        specifier: workspace:*
+        version: link:../server
       '@sveltejs/ts-content-mapper':
         specifier: ^0.2.2
         version: 0.2.2(svelte@5.61.1)(typescript@7.1.2)
@@ -259,17 +320,14 @@ importers:
         specifier: ^7.4.1
         version: 7.4.1
 
-  apps/server:
+  packages/server:
     dependencies:
       '@hono/node-server':
         specifier: ^2.2.0
         version: 2.2.0(hono@5.0.6)
       '@sabi/core':
         specifier: workspace:*
-        version: link:../../packages/core
-      drizzle-orm:
-        specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)
+        version: link:../core
       hono:
         specifier: ^5.0.6
         version: 5.0.6
@@ -280,79 +338,12 @@ importers:
         specifier: ^1.4.12
         version: 1.4.12
     devDependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.6.4
-        version: 0.6.4
-      '@electric-sql/pglite-socket':
-        specifier: ^0.3.5
-        version: 0.3.5(@electric-sql/pglite-age@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_hashids@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_ivm@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_textsearch@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_uuidv7@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pgtap@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pgvector@0.2.0(@electric-sql/pglite@0.6.4))(@electric-sql/pglite@0.6.4)
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-      typescript:
-        specifier: ~7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
-
-  packages/core:
-    dependencies:
-      '@powersync/common':
-        specifier: ^2.5.1
-        version: 2.5.1
-      '@powersync/drizzle-driver':
-        specifier: ^0.8.0
-        version: 0.8.0(@powersync/common@2.5.1)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1))
-      '@powersync/web':
-        specifier: ^2.7.2
-        version: 2.7.2(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))
-      drizzle-orm:
-        specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)
-      fflate:
-        specifier: ^0.8.4
-        version: 0.8.4
-      papaparse:
-        specifier: ^5.7.2
-        version: 5.7.2
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
-      typebox:
-        specifier: ^1.4.12
-        version: 1.4.12
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-    devDependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.6.4
-        version: 0.6.4
-      '@electric-sql/pglite-socket':
-        specifier: ^0.3.5
-        version: 0.3.5(@electric-sql/pglite-age@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_hashids@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_ivm@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_textsearch@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pg_uuidv7@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pgtap@0.1.4(@electric-sql/pglite@0.6.4))(@electric-sql/pglite-pgvector@0.2.0(@electric-sql/pglite@0.6.4))(@electric-sql/pglite@0.6.4)
-      '@powersync/node':
-        specifier: ^1.4.1
-        version: 1.4.1(@powersync/common@2.5.1)
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      '@types/papaparse':
-        specifier: ^5.5.3
-        version: 5.5.3
-      '@types/pg':
-        specifier: ^8.23.1
-        version: 8.23.1
-      drizzle-kit:
-        specifier: ^0.31.11
-        version: 0.31.11
       typescript:
         specifier: ~7.1.2
         version: 7.1.2

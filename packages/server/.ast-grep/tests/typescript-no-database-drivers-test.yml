@@ -1,0 +1,8 @@
+id: typescript-no-database-drivers
+valid:
+  - 'import { engine } from "@sabi/core/db";'
+invalid:
+  - 'import pg from "pg";'
+  - 'import { drizzle } from "drizzle-orm/node-postgres";'
+  - 'import type { Transaction } from "@powersync/common";'
+  - 'import { eq } from "drizzle-orm";'

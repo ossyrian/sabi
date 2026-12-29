@@ -1,0 +1,17 @@
+id: typescript-db-knows-no-file-format
+language: typescript
+severity: error
+message: >-
+  db/ stores rows and must not know a file format. An engine may use
+  codecs/json.ts for a JSON column. The caller combines the rest.
+rule:
+  kind: string
+  regex: ^.(\.\./)+codecs/
+  not:
+    regex: /codecs/json\.ts.$
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "src/db/**"

@@ -1,0 +1,24 @@
+id: typescript-routes-in-routes
+language: typescript
+severity: error
+message: >-
+  Declare an endpoint in routes/, with one router for each path. app.ts only
+  mounts the routes.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: member_expression
+        has:
+          field: property
+          regex: ^(get|post|put|patch|delete|all|on)$
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          regex: ^(["'`]/)
+files:
+  - "src/**"
+ignores:
+  - "src/routes/**"

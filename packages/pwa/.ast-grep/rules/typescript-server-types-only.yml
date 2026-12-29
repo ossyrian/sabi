@@ -1,0 +1,16 @@
+id: typescript-server-types-only
+language: typescript
+severity: error
+message: >-
+  The server is the API. Import only its type, with import type, so that none of
+  its code gets into the app.
+rule:
+  kind: import_statement
+  has:
+    field: source
+    regex: ^.@sabi/server
+  not:
+    regex: ^import type\b
+files:
+  - "**/*.ts"
+  - "**/*.svelte"

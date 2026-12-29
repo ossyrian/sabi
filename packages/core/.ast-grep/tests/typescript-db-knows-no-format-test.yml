@@ -1,5 +1,0 @@
-id: typescript-db-knows-no-format
-valid:
-  - 'import { json } from "../../../io/json.ts";'
-invalid:
-  - 'import { snapshotCsv } from "../../../snapshot/csv.ts";'

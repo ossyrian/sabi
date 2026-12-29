@@ -1,0 +1,17 @@
+id: typescript-store-exports-store-only
+language: typescript
+severity: error
+message: >-
+  store/index.ts exports the class Store and nothing else. Put other code in a
+  file of its own beside it.
+rule:
+  kind: export_statement
+  not:
+    has:
+      field: declaration
+      kind: class_declaration
+      has:
+        field: name
+        regex: ^Store$
+files:
+  - "src/store/index.ts"

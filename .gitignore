@@ -7,4 +7,4 @@ coverage/
 !.env.example
 test-results/
 playwright-report/
-apps/pwa/src/copy.generated.ts
+packages/pwa/src/copy.generated.ts

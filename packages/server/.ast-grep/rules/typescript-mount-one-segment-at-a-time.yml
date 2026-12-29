@@ -1,0 +1,23 @@
+id: typescript-mount-one-segment-at-a-time
+language: typescript
+severity: error
+message: >-
+  Mount one segment of a path at a time. app.ts mounts the first segment, such
+  as /api, and routes/api/index.ts mounts what is below it.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: member_expression
+        has:
+          field: property
+          regex: ^route$
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          not:
+            regex: ^"/[a-z][a-z-]*"$
+files:
+  - "src/**"

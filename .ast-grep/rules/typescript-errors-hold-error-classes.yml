@@ -1,0 +1,23 @@
+id: typescript-errors-hold-error-classes
+language: typescript
+severity: error
+message: >-
+  errors.ts or errors/ holds only error classes and the types of their fields. Do not format,
+  explain or convert errors here.
+rule:
+  any:
+    - kind: export_statement
+      not:
+        has:
+          field: declaration
+          any:
+            - kind: type_alias_declaration
+            - kind: class_declaration
+              has:
+                kind: class_heritage
+                regex: Error\b
+    - kind: function_declaration
+    - kind: lexical_declaration
+files:
+  - "src/errors.ts"
+  - "src/errors/**"

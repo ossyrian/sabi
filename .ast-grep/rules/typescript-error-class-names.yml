@@ -1,0 +1,15 @@
+id: typescript-error-class-names
+language: typescript
+severity: error
+message: >-
+  End the name of an error class in Error, such as RejectedChangeError.
+rule:
+  kind: class_declaration
+  all:
+    - has:
+        kind: class_heritage
+        regex: (Error|Exception)\b
+    - has:
+        field: name
+        not:
+          regex: Error$

@@ -1,0 +1,7 @@
+id: typescript-error-class-names
+valid:
+  - "class RejectedChangeError extends Error {}"
+  - "class LiveQuery {}"
+invalid:
+  - "class RejectedChange extends Error {}"
+  - "export class Refused extends HTTPException {}"

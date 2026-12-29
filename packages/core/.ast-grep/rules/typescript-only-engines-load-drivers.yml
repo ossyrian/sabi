@@ -2,11 +2,11 @@ id: typescript-only-engines-load-drivers
 language: typescript
 severity: error
 message: >-
-  Only packages/core/src/db/engines may import a database driver. Use the engine
-  from @sabi/core/postgres or @sabi/core/powersync, and add to it what is missing.
+  Only packages/core/src/db/engines may import Drizzle or a database driver. Use the engine
+  from @sabi/core/db, and add to it what is missing.
 rule:
   kind: string
-  regex: ^.(pg|drizzle-orm/node-postgres(/.*)?|@powersync/.*).$
+  regex: ^.(pg|drizzle-orm(/.*)?|@electric-sql/.*|@powersync/.*).$
   inside:
     kind: import_statement
 ignores:

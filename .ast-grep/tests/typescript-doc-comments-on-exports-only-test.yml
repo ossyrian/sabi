@@ -1,0 +1,22 @@
+id: typescript-doc-comments-on-exports-only
+valid:
+  - |
+    /**
+     * Applies the changes that a device made while it was offline.
+     * @module
+     */
+    import Type from "typebox";
+  - |
+    /** The version of the archive. */
+    export const VERSION = 1;
+invalid:
+  - |
+    /** Applies the changes that a device made while it was offline. */
+    import Type from "typebox";
+  - |
+    import Type from "typebox";
+    /**
+     * Not at the top of the file.
+     * @module
+     */
+    const limit = 1;

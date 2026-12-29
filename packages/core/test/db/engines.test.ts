@@ -1,34 +1,55 @@
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { DrizzleQueryError } from "drizzle-orm";
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import type { Engine } from "@sabi/core/db/engine";
-import { openPostgres } from "@sabi/core/postgres";
-import { createPowerSyncEngine } from "@sabi/core/powersync";
-import { exercises } from "@sabi/core/powersync/tables";
+import { engine as openEngine } from "@sabi/core/db";
+import { exercises } from "@sabi/core/db/powersync/tables";
+import { DatabaseUnavailableError, RejectedRowError } from "@sabi/core/errors";
+
+import type { Engine } from "../../src/db/engines/base.ts";
+import type { PostgresEngine } from "../../src/db/engines/postgres/base.ts";
+import { createEngine as createPowerSyncEngine } from "../../src/db/engines/powersync/engine.ts";
 
 import { benchPress, row, snapshot } from "../fixture.ts";
-import { openTestPowerSync } from "./powersync.ts";
+import { openTestPowerSync } from "../powersync.ts";
 
-async function servePostgres(): Promise<{ database: PGlite; url: string }> {
+async function servePostgres(): Promise<{
+  database: PGlite;
+  server: PGLiteSocketServer;
+  url: string;
+}> {
   const database = new PGlite();
   const server = new PGLiteSocketServer({ db: database, port: 0 });
   await server.start();
   onTestFinished(async () => server.stop());
-  return { database, url: `postgresql://postgres@${server.getServerConn()}/postgres` };
+  return { database, server, url: `postgresql://postgres@${server.getServerConn()}/postgres` };
+}
+
+async function openPostgresDialect(
+  options: Parameters<typeof openEngine>[0],
+): Promise<PostgresEngine> {
+  const engine = await openEngine(options);
+  if (engine.dialect !== "postgres") {
+    throw new Error(`expected a Postgres engine: got ${engine.dialect}`);
+  }
+  onTestFinished(async () => engine.close());
+  return engine;
 }
 
 async function openPostgresEngine(): Promise<Engine> {
   const { url } = await servePostgres();
-  const engine = await openPostgres(url);
-  onTestFinished(async () => engine.close());
-  return engine;
+  return openPostgresDialect({ engine: "postgres", url });
 }
 
 const renamed = { ...benchPress, name: "Flat Press", notes: "Pause", variants: [] };
 
 describe.each([
   { name: "the Postgres engine", open: openPostgresEngine },
+  {
+    name: "the local engine",
+    open: async () => openPostgresDialect({ engine: "local", url: "memory://" }),
+  },
   { name: "the PowerSync engine", open: async () => createPowerSyncEngine(openTestPowerSync()) },
 ])("$name", ({ open }) => {
   it.each([
@@ -49,6 +70,13 @@ describe.each([
     }));
     await engine.save({ snapshot: { ...snapshot, exercises }, existing: "replace" });
     expect((await engine.load()).exercises).toEqual(exercises);
+  });
+
+  it("saves only the tables that it is given", async () => {
+    const engine = await open();
+    await engine.save({ snapshot, existing: "replace" });
+    await engine.save({ snapshot: { exercises: [renamed] }, existing: "replace" });
+    expect(await engine.load()).toEqual({ ...snapshot, exercises: [renamed, row] });
   });
 
   it("keeps nothing of a snapshot that fails", async () => {
@@ -91,7 +119,7 @@ describe("a watched query", () => {
   });
 });
 
-describe("openPostgres", () => {
+describe("the Postgres engine", () => {
   it("adopts a database from before there were migrations", async () => {
     const { database, url } = await servePostgres();
     await database.exec(`
@@ -105,9 +133,70 @@ describe("openPostgres", () => {
         singleton boolean primary key default true check (singleton));
       insert into sabi_instance (id) values ('known');
     `);
-    const engine = await openPostgres(url);
-    onTestFinished(async () => engine.close());
+    const engine = await openPostgresDialect({ engine: "postgres", url });
     expect(engine.instanceId).toBe("known");
     expect((await engine.load()).exercises).toEqual([benchPress]);
+  });
+});
+
+describe("an error in a Postgres transaction", () => {
+  it.each([
+    { name: "a serialization failure", code: "40001", expected: DatabaseUnavailableError },
+    { name: "a deadlock", code: "40P01", expected: DatabaseUnavailableError },
+    { name: "a shutdown", code: "57P01", expected: DatabaseUnavailableError },
+    { name: "too many connections", code: "53300", expected: DatabaseUnavailableError },
+    { name: "a refused connection", code: "ECONNREFUSED", expected: DatabaseUnavailableError },
+    { name: "a connection that ends", code: undefined, expected: DatabaseUnavailableError },
+    { name: "a value that cannot be stored", code: "22P05", expected: RejectedRowError },
+    { name: "a broken constraint", code: "23P01", expected: RejectedRowError },
+    { name: "a missing column", code: "42703", expected: RejectedRowError },
+    { name: "an internal error", code: "XX000", expected: RejectedRowError },
+  ])("is a $expected.name for $name", async ({ code, expected }) => {
+    const engine = await openPostgresDialect({ engine: "local", url: "memory://" });
+    const cause = Object.assign(new Error("failed"), { code });
+    const failing = engine.transaction(async () => {
+      throw new DrizzleQueryError("select", [], cause);
+    });
+    await expect(failing).rejects.toBeInstanceOf(expected);
+  });
+
+  it("is a DatabaseUnavailableError when the server is gone", async () => {
+    const { server, url } = await servePostgres();
+    const engine = await openPostgresDialect({ engine: "postgres", url });
+    await server.stop();
+    const failing = engine.transaction(async (rows) => rows.delete({ table: "sets", id: "x" }));
+    await expect(failing).rejects.toBeInstanceOf(DatabaseUnavailableError);
+  });
+
+  it("stays the same when it does not come from the database", async () => {
+    const engine = await openPostgresDialect({ engine: "local", url: "memory://" });
+    const bug = new TypeError("a bug");
+    const failing = engine.transaction(async () => {
+      throw bug;
+    });
+    await expect(failing).rejects.toBe(bug);
+  });
+});
+
+describe("rejected writes", () => {
+  it("are stored beside the training data until they are deleted", async () => {
+    const { database, url } = await servePostgres();
+    const engine = await openPostgresDialect({ engine: "postgres", url });
+    const rejected = {
+      id: "rejected",
+      error_code: "INVALID_DATA",
+      message: "must be string",
+      operations: "[]",
+      rejected_at: benchPress.created_at,
+    };
+    const listIds = async (): Promise<unknown[]> =>
+      (await database.query("select id from rejected_writes")).rows;
+    await engine.addRejectedWrite(rejected);
+    expect(await listIds()).toEqual([{ id: "rejected" }]);
+    expect(await engine.load()).not.toHaveProperty("rejected_writes");
+    await engine.transaction(async (rows) =>
+      rows.delete({ table: "rejected_writes", id: "rejected" }),
+    );
+    expect(await listIds()).toEqual([]);
   });
 });

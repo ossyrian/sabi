@@ -1,0 +1,6 @@
+id: typescript-store-exports-store-only
+valid:
+  - "export class Store {}"
+invalid:
+  - "export async function store() {}"
+  - "export type Options = string;"

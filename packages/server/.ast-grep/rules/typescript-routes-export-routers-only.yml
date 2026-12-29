@@ -1,0 +1,17 @@
+id: typescript-routes-export-routers-only
+language: typescript
+severity: error
+message: >-
+  A file in routes/ exports one router and nothing else. Data access belongs in
+  store/, and middleware in middleware/.
+rule:
+  kind: export_statement
+  not:
+    has:
+      field: declaration
+      kind: function_declaration
+      has:
+        field: name
+        regex: Router$
+files:
+  - "src/routes/**"

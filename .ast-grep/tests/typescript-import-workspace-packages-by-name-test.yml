@@ -1,14 +1,14 @@
 id: typescript-import-workspace-packages-by-name
 valid:
-  - import { API_VERSION } from "@sabi/core/api/version";
+  - import { engine } from "@sabi/core/db";
   - import App from "./App.svelte";
   - import { helper } from "../lib/helper.ts";
   - import { createServer } from "node:http";
-  - export { API_VERSION } from "@sabi/core/api/version";
+  - export { engine } from "@sabi/core/db";
   - import { openPostgres } from "@sabi/core/postgres";
   - import { exercises } from "@sabi/core/powersync/tables";
 invalid:
-  - import { API_VERSION } from "../../../packages/core/src/api/version.ts";
-  - import { API_VERSION } from "@sabi/core/src/api/version.ts";
-  - export { API_VERSION } from "../../packages/core/src/api/version.ts";
-  - const core = await import("@sabi/core/src/api/version.ts");
+  - import { engine } from "../../../packages/core/src/db/index.ts";
+  - import { engine } from "@sabi/core/src/db/index.ts";
+  - export { engine } from "../../packages/core/src/db/index.ts";
+  - const core = await import("@sabi/core/src/db/index.ts");

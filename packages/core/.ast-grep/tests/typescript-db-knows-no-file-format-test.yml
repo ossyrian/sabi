@@ -1,0 +1,7 @@
+id: typescript-db-knows-no-file-format
+valid:
+  - |
+    import { json } from "../../../codecs/json.ts";
+invalid:
+  - |
+    import { csv } from "../../../codecs/csv.ts";

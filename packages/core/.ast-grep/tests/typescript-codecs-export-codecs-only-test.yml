@@ -1,0 +1,13 @@
+id: typescript-codecs-export-codecs-only
+valid:
+  - |
+    export const csv = Type.Codec(bytes).Decode(read).Encode(write);
+  - |
+    export function json<Schema extends TSchema>(schema: Schema): TCodec<TString, StaticDecode<Schema>> { return Type.Codec(schema); }
+invalid:
+  - |
+    export function readSnapshot(file: Uint8Array): Snapshot { return parse(file); }
+  - |
+    export const MEDIA_TYPE = "text/csv";
+  - |
+    export type Format = "csv";

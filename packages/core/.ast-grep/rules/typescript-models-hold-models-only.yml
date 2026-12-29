@@ -1,0 +1,54 @@
+id: typescript-models-hold-models-only
+language: typescript
+severity: error
+message: >-
+  models/ holds only models: types, interfaces, and the TypeBox models that they
+  come from, such as const NameModel = Type.String(). Move functions, classes
+  and other values to the code that uses them, or to codecs/ if they convert data.
+rule:
+  any:
+    - kind: import_statement
+    - kind: export_statement
+    - kind: expression_statement
+    - kind: lexical_declaration
+    - kind: variable_declaration
+    - kind: function_declaration
+    - kind: generator_function_declaration
+    - kind: class_declaration
+    - kind: abstract_class_declaration
+    - kind: enum_declaration
+    - kind: ambient_declaration
+    - kind: statement_block
+    - kind: if_statement
+    - kind: for_statement
+    - kind: for_in_statement
+    - kind: try_statement
+  inside:
+    kind: program
+  not:
+    any:
+      - kind: import_statement
+      - matches: model
+      - kind: export_statement
+        has:
+          field: declaration
+          matches: model
+utils:
+  model:
+    any:
+      - kind: interface_declaration
+      - kind: type_alias_declaration
+      - kind: lexical_declaration
+        regex: ^const\b
+        not:
+          has:
+            kind: variable_declarator
+            not:
+              has:
+                field: value
+                kind: call_expression
+                has:
+                  field: function
+                  regex: ^Type\.\w+(<|$)
+files:
+  - "src/models/**"

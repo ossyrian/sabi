@@ -1,0 +1,8 @@
+id: typescript-models-stand-alone
+valid:
+  - 'import { id } from "./fields.ts";'
+  - 'import Type from "typebox";'
+invalid:
+  - 'import { json } from "../codecs/json.ts";'
+  - 'import { Value } from "typebox/value";'
+  - 'import { parse } from "yaml";'

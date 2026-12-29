@@ -1,12 +1,12 @@
 import { customType, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import type { StaticDecode, TSchema } from "typebox";
+import Type, { type StaticDecode, type TSchema } from "typebox";
 import { Value } from "typebox/value";
 
-import { json as jsonText } from "../../../io/json.ts";
-import { exerciseSchema } from "../../../types/exercise.ts";
-import { programSchema } from "../../../types/program.ts";
-import { sessionSchema } from "../../../types/session.ts";
-import { setColumnsSchema } from "../../../types/workout-set.ts";
+import { json as jsonText } from "../../../codecs/json.ts";
+import { ExerciseModel } from "../../../models/exercise.ts";
+import { ProgramModel } from "../../../models/program.ts";
+import { SessionModel } from "../../../models/session.ts";
+import { SetEntryModel } from "../../../models/workout-set.ts";
 
 const instant = customType<{ data: string; driverData: string }>({
   dataType: () => "text",
@@ -31,8 +31,8 @@ export const exercises = sqliteTable("exercises", {
   id: text().primaryKey(),
   name: text().notNull(),
   notes: text(),
-  variants: json(exerciseSchema.properties.variants).notNull(),
-  muscle_groups: json(exerciseSchema.properties.muscle_groups).notNull(),
+  variants: json(ExerciseModel.properties.variants).notNull(),
+  muscle_groups: json(ExerciseModel.properties.muscle_groups).notNull(),
   created_at: instant().notNull(),
   archived_at: instant(),
 });
@@ -48,7 +48,7 @@ export const programs = sqliteTable("programs", {
   id: text().primaryKey(),
   name: text().notNull(),
   notes: text(),
-  sessions: json(programSchema.properties.sessions).notNull(),
+  sessions: json(ProgramModel.properties.sessions).notNull(),
   created_at: instant().notNull(),
 });
 
@@ -61,7 +61,7 @@ export const sessions = sqliteTable(
     planned_session_id: text(),
     started_at: instant().notNull(),
     ended_at: instant(),
-    blocks: json(sessionSchema.properties.blocks).notNull(),
+    blocks: json(SessionModel.properties.blocks).notNull(),
   },
   (table) => [index("by_start").on(table.started_at)],
 );
@@ -74,7 +74,7 @@ export const sets = sqliteTable(
     block_id: text().notNull(),
     position: integer().notNull(),
     type: text({ enum: ["single", "multi"] }).notNull(),
-    entries: json(setColumnsSchema.properties.entries).notNull(),
+    entries: json(Type.Array(SetEntryModel, { minItems: 1 })).notNull(),
     completed_at: instant(),
   },
   (table) => [index("by_session").on(table.session_id)],

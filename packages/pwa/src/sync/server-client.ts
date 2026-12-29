@@ -1,5 +1,5 @@
 /**
- * Calls the server's API. The types come from the server's own routes.
+ * This module is the HTTP client for the API of the server.
  * @module
  */
 import { jsonl } from "@sabi/core/codecs/jsonl";

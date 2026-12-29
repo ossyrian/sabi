@@ -1,5 +1,6 @@
 /**
- * A query whose result updates the screen when the rows change.
+ * A live query is a database query that runs again when its rows change. Components that show the
+ * result update with it.
  * @module
  */
 import type { FindParams, StoredRow, StoredTable, WatchParams } from "@sabi/core/db/powersync/base";

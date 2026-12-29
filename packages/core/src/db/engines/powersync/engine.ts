@@ -1,5 +1,6 @@
 /**
- * The engine for the app's own database: SQLite in the browser, which PowerSync syncs.
+ * This module is the implementation of the PowerSync engine. The engine stores rows in SQLite in
+ * the browser, and PowerSync syncs them with the server.
  * @module
  */
 import type { CommonPowerSyncDatabase } from "@powersync/common";

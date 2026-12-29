@@ -1,5 +1,6 @@
 /**
- * Connects this device to a server, and remembers which one.
+ * This module is the connection between the PWA and a server. It stores the address of the server,
+ * starts and stops sync, and reports the state of sync.
  * @module
  */
 import { createSubscriber } from "svelte/reactivity";

@@ -22,16 +22,18 @@ files by path also needs a look after every move: a rule that matches no file al
 ## Where the code belongs
 
 - A route handler reads the request and calls `store/`. If it decides what to write, move that part.
-- Keep a thing that exists once, such as the engine of the server, private to its module. It needs no
-  class and no options.
+- A thing that a process has once can still take a choice. `createStore(engine)` lets the app pick the
+  engine, opens it on the first call, and returns the same store after that. Importing a module must
+  not open a connection.
 - Code that one package uses belongs to that package, not to `packages/core`.
 - The server is the API. The app gets its types from `AppType` with Hono's client. Do not write the
   paths or the messages a second time.
 
 ## Docstrings
 
-Start a module with a short `@module` docstring when its name does not say enough, such as what a
-shared file is for. Leave it out when it would repeat the name.
+A module may start with an `@module` docstring. Say what the module is, in one or two full sentences.
+Define a term of Sabi, such as "snapshot", in the file that owns it. Leave out design reasons, because
+they belong in the commit message. Follow the `technical-writing` and `unslop` skills.
 
 ## Names
 

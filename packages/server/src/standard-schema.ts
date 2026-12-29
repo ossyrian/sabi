@@ -1,5 +1,6 @@
 /**
- * Lets Hono validate with TypeBox, which does not implement Standard Schema itself.
+ * This module is the adapter between TypeBox and Hono. Standard Schema is the interface that Hono
+ * uses to validate requests and responses.
  * @module
  */
 import type { StandardSchema } from "hono/handler";

@@ -1,5 +1,6 @@
 /**
- * What an engine that speaks Postgres can do. The `postgres` and `local` backends return it.
+ * This module is the interface of the Postgres engine. The `postgres` and `local` backends both
+ * return this engine.
  * @module
  */
 import type { Engine, RejectedWrite } from "../base.ts";

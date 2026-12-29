@@ -1,6 +1,6 @@
 /**
- * Prints an access token for a device. It stands in for signing in until there are user accounts,
- * so every token is for the same user.
+ * This module is a command that prints an access token for a device. It takes the place of a
+ * sign-in page until Sabi has user accounts.
  * @module
  */
 import { sign } from "hono/jwt";

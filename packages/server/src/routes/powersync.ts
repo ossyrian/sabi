@@ -1,5 +1,5 @@
 /**
- * Forwards requests to PowerSync, so that the server needs one public port.
+ * This router is a proxy. It forwards every request under its path to the PowerSync service.
  * @module
  */
 import { Hono } from "hono";

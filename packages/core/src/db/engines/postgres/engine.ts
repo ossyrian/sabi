@@ -1,5 +1,6 @@
 /**
- * The engine for any database that speaks Postgres. The `postgres` and `local` backends share it.
+ * This module is the implementation of the Postgres engine. The `postgres` and `local` backends
+ * both use it.
  * @module
  */
 import { DrizzleQueryError, eq, getTableColumns, getTableName, sql } from "drizzle-orm";

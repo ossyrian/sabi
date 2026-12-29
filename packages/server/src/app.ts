@@ -1,5 +1,5 @@
 /**
- * Mounts the routers and middleware. The app uses `AppType` to type its client.
+ * This module is the HTTP application. It mounts every router and middleware on one Hono app.
  * @module
  */
 import { serveStatic } from "@hono/node-server/serve-static";

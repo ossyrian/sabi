@@ -1,5 +1,5 @@
 /**
- * Reads that search all of the training history, and need SQL to stay fast.
+ * This module is the set of SQL queries that search the whole training history.
  * @module
  */
 import { and, count, desc, eq, isNotNull, sql, type Column, type SQL } from "drizzle-orm";

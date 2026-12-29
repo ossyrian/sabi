@@ -1,6 +1,6 @@
 /**
- * Postgres inside this process, for tests and local development. The URL is `memory://`, which
- * keeps nothing, or a directory.
+ * The `local` backend is a Postgres database that runs inside the current process. It is for tests
+ * and local development.
  * @module
  */
 import { fileURLToPath } from "node:url";

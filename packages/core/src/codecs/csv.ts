@@ -1,5 +1,6 @@
 /**
- * A snapshot as a zip file with one CSV file for each table.
+ * This module is the codec for the CSV export file. The file is a zip that contains one CSV file
+ * for each table.
  * @module
  */
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";

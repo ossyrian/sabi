@@ -1,5 +1,6 @@
 /**
- * Sends queued local changes to the server, and removes those that it has dealt with.
+ * This module is the upload step of sync. It sends the changes that wait on the device to the
+ * server.
  * @module
  */
 import type { powerSync } from "../db/connection.ts";

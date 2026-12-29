@@ -1,5 +1,6 @@
 /**
- * Checks and decodes the columns of a row that a device uploads. Nested values are JSON text.
+ * This module is the decoder for uploaded rows. It checks the columns of a row against the model
+ * of its table and converts them to the types of the model.
  * @module
  */
 import Type, { type TSchema } from "typebox";

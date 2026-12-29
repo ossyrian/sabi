@@ -1,5 +1,6 @@
 /**
- * Lets a request through only with an access token that this server signed.
+ * An access token is a signed JWT that lets a device use the API. This middleware rejects every
+ * request that has no valid one.
  * @module
  */
 import type { MiddlewareHandler } from "hono";

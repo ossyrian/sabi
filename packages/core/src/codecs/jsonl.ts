@@ -1,5 +1,6 @@
 /**
- * A snapshot as JSON Lines: a header, then one line for each row.
+ * This module is the codec for the JSON Lines export file. The file has one header line and one
+ * line for each row.
  * @module
  */
 import { strFromU8, strToU8 } from "fflate";

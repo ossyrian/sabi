@@ -1,5 +1,5 @@
 /**
- * A snapshot is all the training data of one person. Import, export and the engines use it.
+ * A snapshot is all the training data in a database: the rows of every table that has a model.
  * @module
  */
 import Type, { type Static } from "typebox";

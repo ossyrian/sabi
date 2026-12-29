@@ -1,5 +1,5 @@
 /**
- * Reads and changes rows for the app, so that it does not need SQL or Drizzle.
+ * This module is the part of the PowerSync engine that finds, inserts, updates and deletes rows.
  * @module
  */
 import type { PowerSyncSQLiteDatabase } from "@powersync/drizzle-driver";

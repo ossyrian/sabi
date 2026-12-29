@@ -1,5 +1,6 @@
 /**
- * Signs the short-lived token that a device shows to PowerSync, for the user of its access token.
+ * A sync token is a signed JWT that lets a device connect to PowerSync for 15 minutes. This
+ * middleware creates one for the current request.
  * @module
  */
 import type { MiddlewareHandler } from "hono";

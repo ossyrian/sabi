@@ -1,6 +1,6 @@
 /**
- * Compiles a progression, such as `reps >= reps_max ? load + 2.5 : load`, without running it
- * as JavaScript.
+ * A progression is a formula that gives the next load of an exercise, such as `reps >= reps_max ?
+ * load + 2.5 : load`. This module is the compiler for these formulas.
  * @module
  */
 import jsep from "jsep";

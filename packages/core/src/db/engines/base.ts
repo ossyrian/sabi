@@ -1,5 +1,5 @@
 /**
- * What every engine can do.
+ * This module is the interface that every engine implements.
  * @module
  */
 import type { Snapshot } from "../../models/snapshot.ts";

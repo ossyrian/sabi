@@ -1,5 +1,5 @@
 /**
- * What the engine of the app can do: read, change and watch rows, and connect to PowerSync.
+ * This module is the interface of the PowerSync engine, which is the database of the PWA.
  * @module
  */
 import type { CommonPowerSyncDatabase } from "@powersync/common";
@@ -43,9 +43,9 @@ export interface LocalRows {
   insert<Table extends StoredTable>(params: InsertParams<Table>): Promise<void>;
   update<Table extends StoredTable>(params: UpdateParams<Table>): Promise<void>;
   delete<Table extends StoredTable>(params: DeleteParams<Table>): Promise<void>;
-  /** Ended sessions, latest first, with the number of sets that were completed. */
+  /** The ended sessions, latest first. `setCount` counts the completed sets of a session. */
   findHistory(): Promise<HistoryItem[]>;
-  /** What was completed of an exercise in the latest ended session that has it. */
+  /** The completed entries of an exercise in the latest ended session that contains it. */
   findLastEntries(choice: ExerciseChoice): Promise<SetEntry[]>;
   isVariantUsed(variantId: string): Promise<boolean>;
 }

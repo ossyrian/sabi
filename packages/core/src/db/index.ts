@@ -1,6 +1,6 @@
 /**
- * Opens a database engine. Callers read and write rows, and never see Drizzle or a driver.
- * Each backend is imported on demand, so that the browser does not load Postgres.
+ * This module is the entry point to the database. `engine()` opens one of three backends and
+ * returns its engine, which is the object that reads and writes rows.
  * @module
  */
 import type { PostgresEngine } from "./engines/postgres/base.ts";

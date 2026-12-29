@@ -1,7 +1,0 @@
-id: typescript-store-exports-store-only
-valid:
-  - "export async function createStore(engine: EngineOptions): Promise<Store> {}"
-  - "export type Store = { readonly load: () => Promise<Snapshot> };"
-invalid:
-  - "export const store = await openStore(options);"
-  - "export async function openStore(options: EngineOptions): Promise<Store> {}"

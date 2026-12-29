@@ -1,8 +1,0 @@
-id: typescript-schemas-are-requests-or-responses
-valid:
-  - "export const ImportRequest = Type.Object({});"
-  - "export const ImportResponse = Type.Object({});"
-  - "const ChangeSchema = Type.Object({});"
-invalid:
-  - "export const ImportQuery = Type.Object({});"
-  - "export const DataResponseSchema = Type.Object({});"

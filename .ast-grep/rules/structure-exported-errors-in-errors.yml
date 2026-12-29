@@ -1,0 +1,18 @@
+id: structure-exported-errors-in-errors
+language: typescript
+severity: error
+message: >-
+  Put an error class that other modules use in errors.ts or errors/.
+rule:
+  kind: export_statement
+  has:
+    field: declaration
+    kind: class_declaration
+    has:
+      kind: class_heritage
+      regex: Error\b
+files:
+  - "src/**"
+ignores:
+  - "src/errors.ts"
+  - "src/errors/**"

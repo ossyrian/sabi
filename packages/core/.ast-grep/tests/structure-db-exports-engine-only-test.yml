@@ -1,0 +1,11 @@
+id: structure-db-exports-engine-only
+valid:
+  - |
+    export async function engine() {}
+invalid:
+  - |
+    export function openPostgres() {}
+  - |
+    export type Options = string;
+  - |
+    export { engine } from "./engine.ts";

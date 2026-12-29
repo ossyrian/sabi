@@ -1,0 +1,7 @@
+id: design-routes-use-define-handler
+valid:
+  - 'new Hono().get("/", defineHandler(() => ({ status: "ok" })));'
+  - 'new Hono().post("/", defineHandler({ json: schema })(answer));'
+invalid:
+  - 'new Hono().get("/", (context) => context.json({ status: "ok" }));'
+  - 'new Hono().post("/", validator("json", check), answer);'

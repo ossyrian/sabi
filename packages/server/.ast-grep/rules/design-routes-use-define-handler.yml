@@ -1,0 +1,28 @@
+id: design-routes-use-define-handler
+language: typescript
+severity: error
+message: >-
+  Write a handler with defineHandler() from hono/handler. Give it the schemas of
+  the request and the response, so that Hono validates both and the client gets
+  their types.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: member_expression
+        has:
+          field: property
+          regex: ^(get|post|put|patch|delete)$
+    - has:
+        field: arguments
+        all:
+          - has:
+              nthChild: 1
+              kind: string
+          - has:
+              nthChild: 2
+              not:
+                regex: ^defineHandler\(
+files:
+  - "src/routes/**"

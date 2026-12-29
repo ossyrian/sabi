@@ -1,0 +1,9 @@
+id: structure-routes-export-routers-only
+valid:
+  - |
+    export function healthRouter() { return new Hono(); }
+invalid:
+  - |
+    export const QuerySchema = Type.Object({});
+  - |
+    export function readArchive() {}

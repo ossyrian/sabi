@@ -1,9 +1,0 @@
-id: typescript-mount-one-segment-at-a-time
-valid:
-  - |
-    new Hono().route("/api", apiRouter(params));
-invalid:
-  - |
-    new Hono().route("/api/data", dataRouter(database));
-  - |
-    new Hono().route("/", dataRouter(database));

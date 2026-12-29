@@ -1,0 +1,9 @@
+id: structure-middleware-exports-middleware-only
+valid:
+  - |
+    export function requireAccessToken(token: string): MiddlewareHandler { return bearerAuth({ token }); }
+invalid:
+  - |
+    export async function signSyncToken(secret: string): Promise<string> { return sign(secret); }
+  - |
+    import { createStore } from "../store/index.ts";

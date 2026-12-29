@@ -1,7 +1,0 @@
-id: typescript-mount-only-in-index
-valid:
-  - |
-    new Hono().get("/", answer);
-invalid:
-  - |
-    new Hono().route("/data", dataRouter(database));

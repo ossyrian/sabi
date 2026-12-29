@@ -1,9 +1,0 @@
-id: typescript-schema-names-in-pascal-case
-valid:
-  - "export const SessionSchema = Type.Object({});"
-  - "const Id = Type.String();"
-  - "export const csv = Type.Codec(Bytes).Decode(read).Encode(write);"
-invalid:
-  - "export const sessionSchema = Type.Object({});"
-  - "const id = Type.String();"
-  - "const SESSION_SCHEMA = Type.Object({});"

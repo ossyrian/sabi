@@ -1,0 +1,25 @@
+id: design-schema-names-in-pascal-case
+language: typescript
+severity: error
+message: >-
+  Name a constant that holds a TypeBox type in PascalCase, such as
+  const SessionSchema = Type.Object({}).
+rule:
+  kind: variable_declarator
+  all:
+    - has:
+        field: name
+        not:
+          regex: ^[A-Z][A-Za-z0-9]*[a-z0-9][A-Za-z0-9]*$
+    - has:
+        field: value
+        kind: call_expression
+        has:
+          field: function
+          regex: ^Type\.\w+(<|$)
+  inside:
+    kind: lexical_declaration
+    inside:
+      any:
+        - kind: program
+        - kind: export_statement

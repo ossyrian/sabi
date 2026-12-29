@@ -1,0 +1,19 @@
+id: design-narrow-with-discriminated-unions
+language: typescript
+severity: error
+message: >-
+  Give each variant its own type with a literal tag, join them in a union, and
+  switch on the tag. TypeScript then narrows each case without overloads or
+  "as never".
+rule:
+  any:
+    - kind: function_signature
+      not:
+        inside:
+          kind: ambient_declaration
+    - pattern: $VALUE as never
+files:
+  - "**/*.ts"
+ignores:
+  - "**/*.d.ts"
+  - "**/*.generated.ts"

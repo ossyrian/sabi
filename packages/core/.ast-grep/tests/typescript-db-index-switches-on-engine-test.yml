@@ -1,7 +1,0 @@
-id: typescript-db-index-switches-on-engine
-valid:
-  - |
-    export function engine(options: BackendOptions) { switch (options.engine) { case "local": return open(); } }
-invalid:
-  - |
-    export function engine(options: BackendOptions) { return ENGINES[options.engine](options); }

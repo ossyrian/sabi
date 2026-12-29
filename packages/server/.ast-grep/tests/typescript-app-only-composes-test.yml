@@ -1,7 +1,0 @@
-id: typescript-app-only-composes
-valid:
-  - 'const app = new Hono().use(cors()).route("/health", healthRouter());'
-invalid:
-  - "app.onError((error, context) => context.text(error.message));"
-  - "if (webRoot !== null) app.use(serveStatic({ root: webRoot }));"
-  - 'app.route("/", webRoot ? webAppRouter(webRoot) : new Hono());'

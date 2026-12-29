@@ -1,0 +1,15 @@
+id: structure-auth-in-middleware
+language: typescript
+severity: error
+message: >-
+  Check and sign tokens in middleware/auth/. A route or app.ts calls it from there.
+rule:
+  kind: string
+  regex: ^.(jose|hono/(bearer-auth|basic-auth|jwt|jwk)).$
+  inside:
+    kind: import_statement
+files:
+  - "src/**"
+ignores:
+  - "src/middleware/auth/**"
+  - "src/create-access-token.ts"

@@ -1,0 +1,8 @@
+id: structure-routes-in-routes
+valid:
+  - 'app.route("/api/data", dataRouter(database));'
+  - 'params.get("format");'
+  - 'app.use("/api/*", cors());'
+invalid:
+  - 'app.get("/health", answer);'
+  - 'new Hono().all("/powersync/*", answer);'

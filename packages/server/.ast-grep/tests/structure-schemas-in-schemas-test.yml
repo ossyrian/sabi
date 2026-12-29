@@ -1,0 +1,6 @@
+id: structure-schemas-in-schemas
+valid:
+  - 'import { ExportRequest } from "../../schemas/export.ts";'
+invalid:
+  - "const ExportRequest = Type.Object({});"
+  - "export const ExportRequest = Type.Object({});"

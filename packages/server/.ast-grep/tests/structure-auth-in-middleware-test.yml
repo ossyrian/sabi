@@ -1,0 +1,6 @@
+id: structure-auth-in-middleware
+valid:
+  - 'import { signSyncToken } from "../auth/sync-token.ts";'
+invalid:
+  - 'import { SignJWT } from "jose";'
+  - 'import { bearerAuth } from "hono/bearer-auth";'

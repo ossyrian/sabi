@@ -1,7 +1,0 @@
-id: typescript-core-knows-no-app
-valid:
-  - |
-    import Type from "typebox";
-invalid:
-  - |
-    import type { App } from "@sabi/server/app";

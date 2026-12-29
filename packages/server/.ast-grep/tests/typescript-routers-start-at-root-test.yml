@@ -1,9 +1,0 @@
-id: typescript-routers-start-at-root
-valid:
-  - |
-    new Hono().get("/", answer);
-  - |
-    new Hono().all("/*", answer);
-invalid:
-  - |
-    new Hono().get("/health", answer);

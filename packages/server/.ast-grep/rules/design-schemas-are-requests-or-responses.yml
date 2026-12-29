@@ -1,0 +1,18 @@
+id: design-schemas-are-requests-or-responses
+language: typescript
+severity: error
+message: >-
+  End the name of an exported schema in Request or Response, such as
+  ImportRequest. Do not export a schema that is only a part of another one.
+rule:
+  kind: variable_declarator
+  has:
+    field: name
+    not:
+      regex: (Request|Response)$
+  inside:
+    kind: lexical_declaration
+    inside:
+      kind: export_statement
+files:
+  - "src/schemas/**"

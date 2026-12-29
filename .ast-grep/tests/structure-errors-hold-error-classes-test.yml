@@ -1,0 +1,11 @@
+id: structure-errors-hold-error-classes
+valid:
+  - |
+    export class RejectedChangeError extends Error {}
+  - |
+    export type Code = "INVALID_DATA";
+invalid:
+  - |
+    export function explainError(error: unknown): string { return String(error); }
+  - |
+    export const MESSAGES = {};

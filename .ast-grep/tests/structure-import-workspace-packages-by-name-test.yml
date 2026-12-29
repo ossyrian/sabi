@@ -1,0 +1,14 @@
+id: structure-import-workspace-packages-by-name
+valid:
+  - import { engine } from "@sabi/core/db";
+  - import App from "./App.svelte";
+  - import { helper } from "../lib/helper.ts";
+  - import { createServer } from "node:http";
+  - export { engine } from "@sabi/core/db";
+  - import { openPostgres } from "@sabi/core/postgres";
+  - import { exercises } from "@sabi/core/powersync/tables";
+invalid:
+  - import { engine } from "../../../packages/core/src/db/index.ts";
+  - import { engine } from "@sabi/core/src/db/index.ts";
+  - export { engine } from "../../packages/core/src/db/index.ts";
+  - const core = await import("@sabi/core/src/db/index.ts");

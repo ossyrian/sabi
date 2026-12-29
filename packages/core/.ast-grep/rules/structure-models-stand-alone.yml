@@ -1,0 +1,17 @@
+id: structure-models-stand-alone
+language: typescript
+severity: error
+message: >-
+  models/ says what the data is. It must not know how the data is stored,
+  encoded or sent. It may import only typebox and its own modules. Move the code
+  that needs this import to db/ or codecs/.
+rule:
+  kind: string
+  not:
+    regex: ^.(typebox.$|\./)
+  inside:
+    any:
+      - kind: import_statement
+      - kind: export_statement
+files:
+  - "src/models/**"

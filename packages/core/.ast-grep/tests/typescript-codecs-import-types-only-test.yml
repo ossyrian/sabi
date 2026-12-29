@@ -1,7 +1,0 @@
-id: typescript-codecs-import-types-only
-valid:
-  - |
-    import { SessionModel } from "../models/session.ts";
-invalid:
-  - |
-    import { sets } from "../db/engines/postgres/tables.ts";

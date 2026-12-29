@@ -1,0 +1,9 @@
+id: invariant-server-types-only
+valid:
+  - |
+    import type { AppType } from "@sabi/server/app";
+invalid:
+  - |
+    import { createApp } from "@sabi/server/app";
+  - |
+    import { type AppType } from "@sabi/server/app";

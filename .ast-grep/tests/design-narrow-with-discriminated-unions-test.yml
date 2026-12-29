@@ -1,0 +1,12 @@
+id: design-narrow-with-discriminated-unions
+valid:
+  - |
+    export function engine(options: BackendOptions) { switch (options.engine) { case "local": return open(options); } }
+  - |
+    declare function mount(target: Element): void;
+invalid:
+  - |
+    export function engine(options: LocalOptions): Local;
+    export function engine(options: Options) { return open(options); }
+  - |
+    compile(node as never);

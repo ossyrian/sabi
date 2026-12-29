@@ -1,0 +1,22 @@
+id: structure-middleware-exports-middleware-only
+language: typescript
+severity: error
+message: >-
+  middleware/ exports Hono middleware only, as a function that returns
+  MiddlewareHandler. It must not know what the server does.
+rule:
+  any:
+    - kind: export_statement
+      not:
+        has:
+          field: declaration
+          kind: function_declaration
+          has:
+            field: return_type
+            regex: "^:\\s*MiddlewareHandler\\b"
+    - kind: string
+      regex: ^.\.\./
+      inside:
+        kind: import_statement
+files:
+  - "src/middleware/**"

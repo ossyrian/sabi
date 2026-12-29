@@ -8,7 +8,7 @@ message: >-
   A /** doc comment */ on a declaration outside a function body is allowed, and
   so are a triple-slash directive, a pragma such as // @vitest-environment, a
   bundler hint such as /* @__PURE__ */, and a license header ("// SPDX-..." or
-  "// Copyright ..."). typescript-no-effect reads "// effect-exception: ...".
+  "// Copyright ..."). design-no-effect reads "// effect-exception: ...".
   typescript-no-suppressions reports suppression comments.
 rule:
   kind: comment

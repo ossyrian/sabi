@@ -1,6 +1,6 @@
 ---
 name: deciding-sabi-requirements
-description: Separates what Sabi requires from what an agent assumed, and finds the published contract before a protocol is designed. Use when you plan a feature, fill a gap in docs/intent, change accounts, data access, sync or the API, or integrate PowerSync, Postgres or another product.
+description: Separates what Sabi requires from what an agent assumed, keeps earlier corrections in force, and finds the published contract or guide first. Use when the author corrects you twice on one thing, or when you plan a feature, fill a gap in docs/intent, change accounts, data access, sync or the API, or integrate PowerSync, Postgres or another product.
 ---
 
 # Deciding Sabi requirements
@@ -21,10 +21,18 @@ you assumed it.
 Example: `docs/intent` never says how many people use a server. An agent assumed one, and then used
 that to justify a shared access token, tables without an owner and the design of the API.
 
+## Corrections add up
+
+A correction adds to the earlier ones. When the author corrects the same thing twice, list everything
+they have asked of it, say the list back, and check the next design against all of it.
+
+Example: the store had to let the app pick the engine, open nothing on import, and exist once. An agent
+met one or two of these at a time, and shipped six designs.
+
 ## Look for a published contract first
 
-Before you design a protocol, a file format or an endpoint around a product, search its docs for a
-reference implementation or a spec. Read it before you write code. Follow it, or say in the commit
+Before you design a protocol, a file format or an endpoint around a product, or a layer around a
+framework, search its docs for a guide, a reference implementation or a spec. Read it before you write code. Follow it, or say in the commit
 message why you did not.
 
 Example: PowerSync publishes a contract for the write endpoint. An own format was built without

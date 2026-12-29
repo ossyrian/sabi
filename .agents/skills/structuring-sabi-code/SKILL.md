@@ -9,25 +9,20 @@ description: Decides where Sabi code goes, what it is named and how a structure 
 `.ast-grep/` and `packages/*/.ast-grep/` enforce it, and their messages say where the code goes. This
 skill covers what a rule cannot check.
 
-## When a rule rejects your file
+## Rules
 
-Move the code. Change a rule only when the decision in `docs/intent` changed. A new directory needs
-the user's agreement first.
-
-## When the structure changes
-
-Change the rule in the same edit, and break it on purpose once to see it fail. A rule that lists
-files by path also needs a look after every move: a rule that matches no file always passes.
+- When a rule rejects your file, move the code. A new directory needs the author's agreement.
+- Write a rule only for a decision that the author made, and only after the design has settled. Do not
+  write one to protect your own design, or one that repeats a compile error.
+- Break a new rule on purpose once. A rule whose path matches no file always passes.
+- The prefix says what a rule is about. `typescript-` is general TypeScript. `structure-` is where code
+  lives, and what a file may import or export. `design-` is how code is written. `invariant-` is a
+  fact that must stay true for Sabi.
 
 ## Where the code belongs
 
 - A route handler reads the request and calls `store/`. If it decides what to write, move that part.
-- A thing that a process has once can still take a choice. `createStore(engine)` lets the app pick the
-  engine, opens it on the first call, and returns the same store after that. Importing a module must
-  not open a connection.
 - Code that one package uses belongs to that package, not to `packages/core`.
-- The server is the API. The app gets its types from `AppType` with Hono's client. Do not write the
-  paths or the messages a second time.
 
 ## Docstrings
 

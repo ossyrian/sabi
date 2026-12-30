@@ -42,3 +42,17 @@ repos:
         entry: pnpm --filter @sabi/pwa rules
         pass_filenames: false
         files: ^(\.ast-grep/rules/.*|packages/pwa/(.*\.(ts|svelte|css)|sgconfig\.yml|\.ast-grep/.*))$
+
+      - id: typecheck
+        name: typecheck
+        language: system
+        entry: pnpm typecheck
+        pass_filenames: false
+        files: ^(packages/.*|package\.json|pnpm-.*\.yaml|tsconfig.*\.json)$
+
+      - id: test
+        name: unit tests
+        language: system
+        entry: pnpm test
+        pass_filenames: false
+        files: ^(packages/.*|package\.json|pnpm-.*\.yaml|tsconfig.*\.json)$
